@@ -584,12 +584,12 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
   if(el&&el.dataset&&el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))save();
  });
  document.addEventListener('blur',ev=>{const el=ev.target;if(el&&el.dataset&&((el.dataset.cell&&refs.includes(el.dataset.cell))||(el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))))save();},true);
- const mobilePrint=document.getElementById('mobilePrintButton');
+ const mobilePrint = document.getElementById('mobilePrintButton');
 
-if(mobilePrint){
-  mobilePrint.addEventListener('click',()=>{
-    envanterPdfOlustur();
-  });
+if (mobilePrint) {
+  mobilePrint.onclick = function() {
+    alert("BUTON ÇALIŞIYOR!");
+  };
 }
  const clear=document.getElementById('clearSheetButton');
  if(clear)clear.addEventListener('click',()=>{
