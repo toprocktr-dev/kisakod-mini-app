@@ -141,7 +141,7 @@ body.loading-active{overflow:hidden}
       <span class="card-desc">Elektrik okuma, kasiyer farkları, fire ve bilanço</span>
       <span class="card-arrow" aria-hidden="true">›</span>
     </button>
-    <button class="menu-card" type="button" onclick="bilgiGoster('Mağaza Araçları')">
+    <button class="menu-card" type="button" onclick="magazaAraclariAc()">
       <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20M15 9.5V20M8 7h.01M12 7h.01M16 7h.01"/></svg></span>
       <span class="card-title">Mağaza Araçları</span>
       <span class="card-desc">Yeni hazırlanacak mağaza içi yardımcı araçlar</span>
@@ -230,7 +230,17 @@ function aktuelUrunlerAc(){
   );
   window.location.href='index-kodular.html';
 }
+function magazaAraclariAc(){
+  if(sayfaGecisiBasladi) return;
+  sayfaGecisiBasladi=true;
 
+  yuklemeEkraniGoster(
+    'Mağaza Araçları açılıyor...',
+    'Mağaza araçları sayfası hazırlanıyor. Lütfen bekleyiniz.'
+  );
+
+  window.location.href='magaza-araclari.html';
+}
 function bilgiGoster(ad){
   alert(ad + ' bölümü henüz ana sayfaya bağlanmadı.');
 }
