@@ -627,6 +627,7 @@ async function envanterPdfOlustur() {
     };
 
     const pdfBlob = await html2pdf()
+     alert(pdfBlob.size);
       .set(ayarlar)
       .from(alan)
       .outputPdf("blob");
