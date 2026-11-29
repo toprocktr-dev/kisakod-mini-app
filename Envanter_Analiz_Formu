@@ -1,0 +1,599 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Envanter Analiz Formu</title><style>*{box-sizing:border-box}body{margin:0;padding:14px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}.sheet-wrap{width:100%;overflow-x:auto}.sheet{border-collapse:collapse;table-layout:fixed;margin:0 auto;background:#fff;color:#000}.sheet td{border:1px solid #000;padding:2px 4px;vertical-align:middle;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10pt;line-height:1.15}.sheet td[contenteditable="true"]{outline:none}.sheet td:focus{outline:2px solid #555;outline-offset:-2px}.sheet .formula{background:#fff}.sheet .title{font-weight:bold;text-align:center;font-size:14pt}.sheet .section{font-weight:bold;text-align:center}.sheet .num{text-align:right}.sheet .percent{text-align:center}.sheet .print-only{display:none}.actions{max-width:100%;text-align:center;margin:14px auto 0}.actions button{background:#fff;color:#000;border:1px solid #000;padding:11px 24px;font-size:16px;font-weight:bold;border-radius:3px}.hint{text-align:center;font-size:12px;margin-top:7px;color:#333}@media print{@page{size:A4 portrait;margin:8mm}body{padding:0;background:#fff}.mobile-view{display:none!important}.sheet-wrap{display:block!important;overflow:visible}.sheet{width:100%!important;max-width:none}.actions,.hint{display:none!important}.sheet td{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* Mobil görünüm: Excel tablosundan bağımsız, okunaklı kart düzeni */
+.mobile-view{display:none}
+@media screen and (max-width:700px){
+ body{padding:12px;background:#f3f4f6}
+ .sheet-wrap{display:none}
+ .mobile-view{display:block;max-width:620px;margin:0 auto 18px;padding-bottom:10px}
+ .m-head{background:#fff;border:1px solid #111;padding:16px 14px;text-align:center;font-size:18px;font-weight:800;letter-spacing:.2px;margin-bottom:12px}
+ .m-card{background:#fff;border:1px solid #111;margin:0 0 12px;padding:12px;border-radius:7px}
+ .m-card h3{font-size:14px;margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid #111;font-weight:800}
+ .m-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .m-field{min-width:0;border:1px solid #777;padding:8px;border-radius:4px;background:#fff}
+ .m-field.wide{grid-column:1/-1}
+ .m-label{font-size:10px;line-height:1.25;font-weight:700;color:#333;margin-bottom:5px;text-transform:uppercase}
+ .m-value{min-height:23px;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap;outline:none}
+ .m-value:focus{outline:2px solid #555;outline-offset:2px}
+ .m-row{border:1px solid #777;border-radius:5px;padding:9px;margin:0 0 8px}
+ .m-row-title{font-size:12px;font-weight:700;line-height:1.3;margin-bottom:8px}
+ .m-row-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .m-mini-label{font-size:9px;color:#444;font-weight:700;margin-bottom:3px}
+ .m-mini-value{font-size:13px;font-weight:700;min-height:20px;overflow-wrap:anywhere;outline:none}
+ .m-mini-value:focus{outline:2px solid #555}
+ .actions{display:none}
+ .m-actions{
+  position:static;
+  width:100%;
+  max-width:596px;
+  margin:20px auto 10px;
+  padding:0;
+  text-align:center;
+  background:transparent;
+  border:none;
+  box-shadow:none;
+}
+ .m-actions button{display:block;width:100%;background:#111;color:#fff;border:1px solid #111;padding:12px;font-size:15px;font-weight:800;border-radius:5px;margin:3px 0}
+ .m-note{font-size:11px;color:#444;text-align:center;margin:7px 0 0}
+}
+
+/* Kenarlıklar kaynak Excel dosyasındaki hücre kenarlıklarından birebir üretildi */
+@media screen, print {
+.sheet td[data-cell="A1"]{border-top:1.5px solid #000 !important;border-right:1.5px solid #000 !important;border-bottom:none !important;border-left:1.5px solid #000 !important;}
+.sheet td[data-cell="A2"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C2"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="D2"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="F2"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G2"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I2"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A3"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="B3"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C3"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="D3"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E3"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F3"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="G3"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H3"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I3"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="J3"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="A4"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C4"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="D4"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="F4"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G4"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I4"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A5"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C5"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="D5"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="F5"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G5"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I5"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A6"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C6"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="D6"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="F6"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G6"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I6"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="B7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="J7"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="A8"]{border-top:1.5px solid #000 !important;border-right:1.5px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:1.5px solid #000 !important;}
+.sheet td[data-cell="A9"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G9"]{border-top:1.5px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I9"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="J9"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="A10"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G10"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I10"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J10"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="A11"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G11"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I11"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J11"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A12"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G12"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I12"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J12"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A13"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G13"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I13"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J13"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A14"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G14"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I14"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J14"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A15"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G15"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I15"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J15"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A16"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G16"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I16"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J16"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A17"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G17"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I17"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J17"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A18"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G18"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="I18"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J18"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A19"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G19"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I19"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J19"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A20"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G20"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I20"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J20"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="B21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="J21"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="A22"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G22"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I22"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J22"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="B23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="J23"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="A24"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A25"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C25"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D25"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="E25"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F25"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G25"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I25"]{border-top:none !important;border-right:1px solid #000 !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="A27"]{border-top:1px solid #000 !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="D27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="E27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="F27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="H27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J27"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A28"]{border-top:none !important;border-right:none !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="C28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="D28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="E28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="F28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="G28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="H28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="I28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="J28"]{border-top:1px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1px solid #000 !important;border-left:1px solid #000 !important;}
+.sheet td[data-cell="A29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="B29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="J29"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="A30"]{border-top:1.5px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:1.5px solid #000 !important;}
+.sheet td[data-cell="C30"]{border-top:1.5px solid #000 !important;border-right:1.5px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="A35"]{border-top:1.5px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:1.5px solid #000 !important;}
+.sheet td[data-cell="C35"]{border-top:1.5px solid #000 !important;border-right:1.5px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="A40"]{border-top:1.5px solid #000 !important;border-right:1px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:1.5px solid #000 !important;}
+.sheet td[data-cell="C40"]{border-top:1.5px solid #000 !important;border-right:1.5px solid #000 !important;border-bottom:1.5px solid #000 !important;border-left:none !important;}
+.sheet td[data-cell="A45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I45"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="C46"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D46"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G46"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H46"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="A47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="D47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="E47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="F47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="G47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="H47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+.sheet td[data-cell="I47"]{border-top:none !important;border-right:none !important;border-bottom:none !important;border-left:none !important;}
+}
+
+/* Yalnızca mobil hücre görünümü: sabit, açık gri kenarlık */
+@media screen and (max-width:700px){
+ .m-value,.m-mini-value{
+   display:block; width:100%; min-height:34px; box-sizing:border-box;
+   border:1px solid #d1d5db !important; border-radius:4px;
+   padding:6px 7px; background:#fff;
+   outline:none !important; box-shadow:none !important;
+   -webkit-tap-highlight-color:transparent;
+ }
+ .m-value:focus,.m-mini-value:focus{
+   border:1px solid #c4c9d1 !important; outline:none !important;
+   box-shadow:none !important;
+ }
+}
+
+/* Tarih aralığı seçici; yalnızca açıldığında görünür. */
+.date-range-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:9999;align-items:center;justify-content:center;padding:18px}
+.date-range-overlay.active{display:flex}
+.date-range-panel{width:min(100%,380px);background:#fff;border:1px solid #777;border-radius:10px;padding:18px;color:#111;box-shadow:0 8px 30px rgba(0,0,0,.22)}
+.date-range-panel h3{margin:0 0 14px;font-size:17px}
+.date-range-panel label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+.date-range-panel input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #aaa;border-radius:6px;font:16px Arial,sans-serif;background:#fff;color:#111}
+.date-range-actions{display:flex;gap:8px;margin-top:16px}
+.date-range-actions button{flex:1;padding:11px;border:1px solid #555;border-radius:6px;font-weight:700;background:#fff;color:#111}
+.date-range-actions button.primary{background:#222;color:#fff;border-color:#222}
+
+/* Mağaza bilgi alanlarında yazıyı büyük göster; metne müdahale etmediği için imleç konumu bozulmaz. */
+.sheet [data-cell="C2"], .sheet [data-cell="F2"], .sheet [data-cell="I2"],
+[data-mobile-cell="C2"], [data-mobile-cell="F2"], [data-mobile-cell="I2"] {
+  text-transform: uppercase;
+}
+@media screen and (max-width:700px){
+  .m-value[data-mobile-cell="C4"]{
+    white-space:pre-line !important;
+    line-height:1.6;
+    min-height:65px;
+  }
+}
+</style></head><body><div class="sheet-wrap"><table class="sheet"><colgroup><col style="width:123.6px"><col style="width:102.9px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"></colgroup><tbody><tr style="height:30.8px"><td rowspan="1" colspan="10" class="title" data-cell="A1" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">ENVANTER ANALİZ FORMU</td></tr><tr style="height:41.0px"><td rowspan="1" colspan="2" class="" data-cell="A2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">MAĞAZA KODU / ADI:</td><td rowspan="1" colspan="1" class="" data-cell="C2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;">K269 YENİ NESİL</td><td rowspan="1" colspan="2" class="" data-cell="D2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">MAĞAZA SORUMLUSU:</td><td rowspan="1" colspan="1" class="" data-cell="F2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;">YÜKSEL KARTAL</td><td rowspan="1" colspan="2" class="" data-cell="G2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">MAĞAZA SORUMLU
+YARDIMCISI:</td><td rowspan="1" colspan="2" class="" data-cell="I2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;">SEVDE NUR SOĞAN </td></tr><tr style="height:10.0px"><td rowspan="1" colspan="1" class="" data-cell="A3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="B3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="C3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="E3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="H3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="I3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:47.0px"><td rowspan="1" colspan="2" class="" data-cell="A4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">ENVANTER TARİHİ :</td><td rowspan="1" colspan="1" class="" data-cell="C4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">05.08.2026
+13.10.2026</td><td rowspan="1" colspan="2" class="" data-cell="D4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">ENVANTER GÜN SAYISI:</td><td rowspan="1" colspan="1" class="num" data-cell="F4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">70</td><td rowspan="1" colspan="2" class="" data-cell="G4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">MAĞAZA ENVANTER
+CİROSU:</td><td rowspan="1" colspan="2" class="num" data-cell="I4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">20169401</td></tr><tr style="height:47.0px"><td rowspan="1" colspan="2" class="" data-cell="A5" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">DÖNEMSEL ENVANTER
+AÇIK TL:</td><td rowspan="1" colspan="1" class="num" data-cell="C5" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">-176934</td><td rowspan="1" colspan="2" class="" data-cell="D5" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">DÖNEMSEL ENVANTER
+AÇIK ORANI:</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="F5" data-formula="=C5/I4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="G5" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">DÖNEMSEL
+ENVANTER PRİM
+DURUMU</td><td rowspan="1" colspan="2" class="" data-cell="I5" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:40.0px"><td rowspan="1" colspan="2" class="" data-cell="A6" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">KÜMÜLATİF ENVANTER
+AÇIK TL:</td><td rowspan="1" colspan="1" class="" data-cell="C6" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="D6" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">KÜMÜLATİF ENVANTER
+AÇIK ORANI:</td><td rowspan="1" colspan="1" class="" data-cell="F6" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="G6" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">KÜMÜLATİF ALINAN
+PRİM SAYISI</td><td rowspan="1" colspan="2" class="" data-cell="I6" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="1" class="" data-cell="A7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="B7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="C7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="E7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="H7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="I7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J7" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:30.8px"><td rowspan="1" colspan="10" class="section" data-cell="A8" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">ENVANTER AÇIK ANALİZİ</td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A9" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:8.0pt;font-weight:bold;"></td><td rowspan="1" colspan="2" class="" data-cell="G9" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;">TL</td><td rowspan="1" colspan="1" class="" data-cell="I9" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;">ORAN</td><td rowspan="1" colspan="1" class="" data-cell="J9" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;">KALEM SAYISI</td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A10" contenteditable="true" spellcheck="false" style="text-align:center;vertical-align:top;font-size:10.0pt;white-space:nowrap;">FİRE </td><td rowspan="1" colspan="2" class="num" data-cell="G10" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">-65000</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I10" data-formula="=G10/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J10" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A11" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">ÖNC. ENV. DEN EKSİ ( - ) YANSIYAN SAYIM HATASI</td><td rowspan="1" colspan="2" class="num" data-cell="G11" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">-49081</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I11" data-formula="=G11/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J11" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A12" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">ÖNC. ENV. DEN ARTI ( + ) YANSIYAN SAYIM HATASI</td><td rowspan="1" colspan="2" class="num" data-cell="G12" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">4631</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I12" data-formula="=G12/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J12" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A13" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">BU ENV. EKSİ ( - ) SAYIM HATASI</td><td rowspan="1" colspan="2" class="" data-cell="G13" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I13" data-formula="=G13/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J13" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A14" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">BU ENV. ARTI (+) SAYIM HATASI</td><td rowspan="1" colspan="2" class="" data-cell="G14" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I14" data-formula="=G14/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J14" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A15" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">CHECK HATASI EKSİ ( - )</td><td rowspan="1" colspan="2" class="num" data-cell="G15" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">-10372</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I15" data-formula="=G15/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J15" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A16" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">CHECK HATASI ARTI ( + )</td><td rowspan="1" colspan="2" class="num" data-cell="G16" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">22686</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I16" data-formula="=G16/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J16" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A17" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">EVRAK HATASI EKSİ ( - )</td><td rowspan="1" colspan="2" class="" data-cell="G17" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I17" data-formula="=G17/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J17" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A18" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">EVRAK HATASI ARTI ( + )</td><td rowspan="1" colspan="2" class="" data-cell="G18" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I18" data-formula="=G18/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J18" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A19" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">MEYVE SEBZE FARKI (FİRE HARİÇ) (+ / - )</td><td rowspan="1" colspan="2" class="num" data-cell="G19" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">15427</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I19" data-formula="=G19/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J19" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="6" class="" data-cell="A20" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">DİĞER AÇIK (Kasiyer Hatası, Hırsızlık vb.)</td><td rowspan="1" colspan="2" class="num" data-cell="G20" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;">4631</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I20" data-formula="=G20/$I$4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J20" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:12.0px"><td rowspan="1" colspan="1" class="" data-cell="A21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="B21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="C21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="E21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="percent" data-cell="I21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J21" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:30.8px"><td rowspan="1" colspan="6" class="" data-cell="A22" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;">REEL ENVANTER</td><td rowspan="1" colspan="2" class="num" data-cell="G22" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I22" data-formula="=G22/I4" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J22" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:30.8px"><td rowspan="1" colspan="1" class="" data-cell="A23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="B23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="C23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="E23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:10.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="percent" data-cell="I23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:top;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J23" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:30.8px"><td rowspan="1" colspan="10" class="section" data-cell="A24" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;font-weight:bold;">ENVANTER FİRE ANALİZİ</td></tr><tr style="height:26.8px"><td rowspan="2" colspan="2" class="" data-cell="A25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">FİRE DETAYI</td><td rowspan="2" colspan="1" class="" data-cell="C25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">MEYVE SEBZE</td><td rowspan="2" colspan="1" class="" data-cell="D25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">TAVUK /
+KIRMIZI ET</td><td rowspan="2" colspan="1" class="" data-cell="E25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">SPOT</td><td rowspan="2" colspan="1" class="" data-cell="F25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">MÜŞTERİ
+İADESİ</td><td rowspan="2" colspan="2" class="" data-cell="G25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">DİĞER</td><td rowspan="2" colspan="2" class="" data-cell="I25" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">TOPLAM
+FİRE</td></tr><tr style="height:26.8px"></tr><tr style="height:26.8px"><td rowspan="1" colspan="2" class="" data-cell="A27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">TL</td><td rowspan="1" colspan="1" class="num" data-cell="C27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">21419</td><td rowspan="1" colspan="1" class="num" data-cell="D27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">16877</td><td rowspan="1" colspan="1" class="" data-cell="E27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="num" data-cell="F27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;">1027</td><td rowspan="1" colspan="1" class="" data-cell="G27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="I27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J27" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="2" class="" data-cell="A28" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">ORAN</td><td rowspan="1" colspan="1" class="formula percent num" data-cell="C28" data-formula="=C27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="D28" data-formula="=D27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="E28" data-formula="=E27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="F28" data-formula="=F27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="G28" data-formula="=G27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="H28" data-formula="=H27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="I28" data-formula="=I27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="1" class="formula percent num" data-cell="J28" data-formula="=J27/$I$4" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="1" class="" data-cell="A29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="B29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="C29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="E29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="I29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J29" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:32.0px"><td rowspan="5" colspan="2" class="" data-cell="A30" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;font-weight:bold;">REEL ENVANTER
+AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:left;vertical-align:center;font-size:12.0pt;"></td></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"><td rowspan="5" colspan="2" class="" data-cell="A35" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;font-weight:bold;">TESPİT EDİLEN SORUN</td><td rowspan="5" colspan="8" class="" data-cell="C35" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:left;vertical-align:center;font-size:12.0pt;"></td></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"><td rowspan="5" colspan="2" class="" data-cell="A40" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;font-weight:bold;">ALINMASI GEREKEN
+ÖNLEMLER</td><td rowspan="5" colspan="8" class="" data-cell="C40" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:left;vertical-align:center;font-size:12.0pt;"></td></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:32.0px"></tr><tr style="height:26.8px"><td rowspan="2" colspan="2" class="" data-cell="A45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;">BS
+İMZA</td><td rowspan="1" colspan="1" class="" data-cell="C45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="2" colspan="2" class="" data-cell="E45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;">MS
+İMZA</td><td rowspan="1" colspan="1" class="" data-cell="G45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="2" colspan="2" class="" data-cell="I45" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;font-weight:bold;">MSY
+İMZA</td></tr><tr style="height:26.8px"><td rowspan="1" colspan="1" class="" data-cell="C46" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D46" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G46" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H46" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:26.8px"><td rowspan="1" colspan="3" class="" data-cell="A47" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:left;vertical-align:center;font-size:8.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="D47" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="E47" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F47" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G47" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="H47" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="I47" contenteditable="true" spellcheck="false" style="text-align:right;vertical-align:center;font-size:8.0pt;font-weight:bold;white-space:nowrap;"></td></tr></tbody></table></div>
+<div class="mobile-view" id="mobileView">
+ <div class="m-head">ENVANTER ANALİZ FORMU</div>
+ <section class="m-card"><h3>MAĞAZA BİLGİLERİ</h3><div class="m-grid">
+  <div class="m-field"><div class="m-label">Mağaza kodu / adı</div><div class="m-value" data-mobile-cell="C2"></div></div>
+  <div class="m-field"><div class="m-label">Mağaza sorumlusu</div><div class="m-value" data-mobile-cell="F2"></div></div>
+  <div class="m-field wide"><div class="m-label">Mağaza sorumlu yardımcısı</div><div class="m-value" data-mobile-cell="I2"></div></div>
+  <div class="m-field"><div class="m-label">Envanter tarihi</div><div class="m-value" data-mobile-cell="C4"></div></div>
+  <div class="m-field"><div class="m-label">Envanter gün sayısı</div><div class="m-value" data-mobile-cell="F4"></div></div>
+  <div class="m-field"><div class="m-label">Mağaza envanter cirosu</div><div class="m-value" data-mobile-cell="I4"></div></div>
+ </div></section>
+ <section class="m-card"><h3>ENVANTER SONUÇLARI</h3><div class="m-grid">
+  <div class="m-field"><div class="m-label">Dönemsel envanter açık TL</div><div class="m-value" data-mobile-cell="C5"></div></div>
+  <div class="m-field"><div class="m-label">Dönemsel açık oranı</div><div class="m-value" data-mobile-cell="F5"></div></div>
+  <div class="m-field"><div class="m-label">Dönemsel prim durumu</div><div class="m-value" data-mobile-cell="I5"></div></div>
+  <div class="m-field"><div class="m-label">Kümülatif açık TL</div><div class="m-value" data-mobile-cell="C6"></div></div>
+  <div class="m-field"><div class="m-label">Kümülatif açık oranı</div><div class="m-value" data-mobile-cell="F6"></div></div>
+  <div class="m-field"><div class="m-label">Alınan prim sayısı</div><div class="m-value" data-mobile-cell="I6"></div></div>
+ </div></section>
+ <section class="m-card"><h3>ENVANTER AÇIK ANALİZİ</h3><div id="mobileAnalysis"></div>
+  <div class="m-row"><div class="m-row-title">REEL ENVANTER</div><div class="m-row-values">
+   <div><div class="m-mini-label">TL</div><div class="m-mini-value" data-mobile-cell="G22"></div></div>
+   <div><div class="m-mini-label">ORAN</div><div class="m-mini-value" data-mobile-cell="I22"></div></div>
+  </div></div>
+ </section>
+ <section class="m-card"><h3>ENVANTER FİRE ANALİZİ</h3><div id="mobileFire"></div></section>
+ <section class="m-card"><h3>AÇIKLAMALAR VE AKSİYONLAR</h3>
+  <div class="m-field wide"><div class="m-label">Reel envanter açıklaması</div><div class="m-value" data-mobile-cell="C30" contenteditable="true"></div></div>
+  <div class="m-field wide"><div class="m-label">Tespit edilen sorun</div><div class="m-value" data-mobile-cell="C35" contenteditable="true"></div></div>
+  <div class="m-field wide"><div class="m-label">Alınması gereken önlemler</div><div class="m-value" data-mobile-cell="C40" contenteditable="true"></div></div>
+ </section>
+ <section class="m-card"><h3>İMZALAR</h3><div class="m-grid">
+  <div class="m-field"><div class="m-label">BS İmza</div><div class="m-value" data-mobile-cell="A45"></div></div>
+  <div class="m-field"><div class="m-label">MS İmza</div><div class="m-value" data-mobile-cell="E45"></div></div>
+  <div class="m-field wide"><div class="m-label">MSY İmza</div><div class="m-value" data-mobile-cell="I45"></div></div>
+ </div></section>
+ <div class="m-actions"><button type="button" id="mobilePrintButton">ÇIKTI YAZDIR</button><button type="button" id="clearSheetButton">SAYFAYI TEMİZLE</button></div>
+</div>
+<div class="actions"><button onclick="window.print()">ÇIKTI YAZDIR</button><div class="hint">Yazdırma ekranında “PDF olarak kaydet” seçeneğini kullanabilirsiniz.</div></div><div class="date-range-overlay" id="dateRangeOverlay" aria-hidden="true">
+ <div class="date-range-panel" role="dialog" aria-modal="true" aria-labelledby="dateRangeTitle">
+  <h3 id="dateRangeTitle">Envanter tarih aralığı</h3>
+  <label for="inventoryStartDate">Başlangıç tarihi</label>
+  <input type="date" id="inventoryStartDate">
+  <label for="inventoryEndDate">Bitiş tarihi</label>
+  <input type="date" id="inventoryEndDate">
+  <label for="closedDayDate">Kapalı gün ekle</label>
+  <div style="display:flex;gap:7px;align-items:center">
+   <input type="date" id="closedDayDate" style="flex:1;min-width:0">
+   <button type="button" id="addClosedDay" style="padding:10px;border:1px solid #777;border-radius:6px;background:#fff;color:#111;font-weight:700">Tarih ekle</button>
+  </div>
+  <div id="closedDaysList" style="margin-top:8px;font-size:13px;line-height:1.8"></div>
+  <div id="closedDaysCount" style="font-size:12px;color:#555;margin-top:4px"></div>
+  <div class="date-range-actions"><button type="button" id="cancelDateRange">İptal</button><button type="button" class="primary" id="applyDateRange">Uygula</button></div>
+ </div>
+</div>
+<script>
+
+(function(){
+ const original={};document.querySelectorAll('[data-cell]').forEach(el=>original[el.dataset.cell]=el);
+ function syncToMobile(){
+  document.querySelectorAll('[data-mobile-cell]').forEach(el=>{
+    const src=original[el.dataset.mobileCell];
+
+    if(!src || document.activeElement===el) return;
+
+    if(el.dataset.mobileCell === 'C4'){
+      const dates = src.innerText.match(/\d{1,2}\.\d{1,2}\.\d{4}/g) || [];
+
+      if(dates.length >= 2){
+        el.innerHTML = dates[0] + '<br>' + dates[1];
+      }else{
+        el.textContent = src.innerText;
+      }
+    }else{
+      el.textContent = src.innerText;
+    }
+  });
+}
+ document.querySelectorAll('[data-mobile-cell]').forEach(el=>{
+  const ref=el.dataset.mobileCell,src=original[ref];
+  if(src && !el.hasAttribute('contenteditable'))el.setAttribute('contenteditable','true');
+  if(src)el.textContent=src.innerText;
+  el.addEventListener('input',()=>{if(src){src.innerText=el.innerText;src.dispatchEvent(new Event('input',{bubbles:true}));}});
+ });
+ // Mobil analiz kartlarını Excel'deki aynı hücrelere bağlı oluştur.
+ const analysisLabels=[
+  'FİRE','ÖNC. ENV. DEN EKSİ (-) YANSIYAN SAYIM HATASI','ÖNC. ENV. DEN ARTI (+) YANSIYAN SAYIM HATASI',
+  'BU ENV. EKSİ (-) SAYIM HATASI','BU ENV. ARTI (+) SAYIM HATASI','CHECK HATASI EKSİ (-)',
+  'CHECK HATASI ARTI (+)','EVRAK HATASI EKSİ (-)','EVRAK HATASI ARTI (+)',
+  'MEYVE SEBZE FARKI (FİRE HARİÇ) (+ / -)','DİĞER AÇIK (Kasiyer Hatası, Hırsızlık vb.)'
+ ];
+ const analysis=document.getElementById('mobileAnalysis');
+ analysisLabels.forEach((label,i)=>{
+  const r=10+i,wrap=document.createElement('div');wrap.className='m-row';
+  wrap.innerHTML='<div class="m-row-title">'+label+'</div><div class="m-row-values"><div><div class="m-mini-label">TL</div><div class="m-mini-value" data-mobile-cell="G'+r+'"></div></div><div><div class="m-mini-label">ORAN</div><div class="m-mini-value" data-mobile-cell="I'+r+'"></div></div><div><div class="m-mini-label">KALEM</div><div class="m-mini-value" data-mobile-cell="J'+r+'"></div></div></div>';
+  analysis.appendChild(wrap);
+ });
+ const fire=document.getElementById('mobileFire');
+ const fireLabels=[['C','MEYVE SEBZE'],['D','TAVUK / KIRMIZI ET'],['E','SPOT'],['F','MÜŞTERİ İADESİ'],['G','DİĞER'],['H','DİĞER KALEMLER'],['I','TOPLAM FİRE']];
+ fireLabels.forEach(([col,label])=>{
+  const wrap=document.createElement('div');wrap.className='m-row';
+  wrap.innerHTML='<div class="m-row-title">'+label+'</div><div class="m-row-values"><div><div class="m-mini-label">TL</div><div class="m-mini-value" data-mobile-cell="'+col+'27"></div></div><div><div class="m-mini-label">ORAN</div><div class="m-mini-value" data-mobile-cell="'+col+'28"></div></div></div>';
+  fire.appendChild(wrap);
+ });
+ // Dinamik eklenen hücreleri de kaynak hücrelerle eşleştir.
+ document.querySelectorAll('#mobileAnalysis [data-mobile-cell],#mobileFire [data-mobile-cell]').forEach(el=>{
+  const src=original[el.dataset.mobileCell];if(!src)return;
+  el.textContent=src.innerText;el.contentEditable='true';
+  el.addEventListener('input',()=>{src.innerText=el.innerText;src.dispatchEvent(new Event('input',{bubbles:true}));});
+ });
+
+ // TL girişleri: tam sayı, binlik nokta, negatif değer destekli.
+ const tlCells=new Set(['I4','C5','C6',
+   'G10','G11','G12','G13','G14','G15','G16','G17','G18','G19','G20','G22',
+   'C27','D27','E27','F27','G27','H27','I27']);
+ function onlyIntegerText(text){
+   let v=String(text||'').replace(/[^0-9-]/g,'');
+   const negative=v.startsWith('-');v=v.replace(/-/g,'');
+   return (negative?'-':'')+v;
+ }
+ function formatIntegerTL(text){
+   const raw=onlyIntegerText(text);
+   if(!raw || raw==='-')return raw;
+   const negative=raw.startsWith('-');
+   const digits=raw.replace(/-/g,'').replace(/^0+(?=\d)/,'');
+   return (negative?'-':'')+digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ }
+ function connectTL(el){
+   const ref=el.dataset.mobileCell;if(!tlCells.has(ref))return;
+   const src=original[ref];if(!src)return;
+   el.setAttribute('inputmode','text');
+   el.setAttribute('data-tl-input','1');
+   el.setAttribute('aria-label',(el.getAttribute('aria-label')||ref)+' TL tutarı');
+   el.textContent=src.innerText.trim()?formatIntegerTL(src.innerText):'';
+   el.addEventListener('beforeinput',ev=>{
+     if(ev.inputType==='insertText' && ev.data && !/^[0-9-]+$/.test(ev.data))ev.preventDefault();
+     if(ev.inputType==='insertFromPaste' && ev.data && /[^0-9.-]/.test(ev.data))ev.preventDefault();
+   });
+   el.addEventListener('keydown',ev=>{
+     if(ev.ctrlKey||ev.metaKey||ev.altKey||['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End','Enter'].includes(ev.key))return;
+     if(!/^[0-9-]$/.test(ev.key)){ev.preventDefault();return;}
+     if(ev.key==='-' && (el.innerText.includes('-') || (window.getSelection() && window.getSelection().anchorOffset!==0)))ev.preventDefault();
+   });
+   el.addEventListener('paste',ev=>{
+     ev.preventDefault();
+     const pasted=(ev.clipboardData||window.clipboardData).getData('text');
+     const clean=formatIntegerTL(pasted);
+     el.textContent=clean;src.innerText=clean;src.dispatchEvent(new Event('input',{bubbles:true}));
+   });
+   el.addEventListener('input',()=>{
+     const clean=formatIntegerTL(el.innerText);
+     el.textContent=clean;
+     const sel=window.getSelection();if(sel){const range=document.createRange();range.selectNodeContents(el);range.collapse(false);sel.removeAllRanges();sel.addRange(range);}
+     src.innerText=clean;
+     src.dispatchEvent(new Event('input',{bubbles:true}));
+   });
+ }
+ document.querySelectorAll('[data-mobile-cell]').forEach(connectTL);
+ // REEL ENVANTER (G22): elle girilir, hesaplanmaz; binlik nokta biçimi uygulanır.
+ const reelSource=original['G22'];
+ if(reelSource){
+  const formatReel=()=>{
+   const clean=formatIntegerTL(reelSource.innerText);
+   if(reelSource.innerText!==clean)reelSource.innerText=clean;
+  };
+  reelSource.addEventListener('input',formatReel);
+  reelSource.addEventListener('blur',formatReel);
+ }
+ document.addEventListener('input',syncToMobile);
+})();
+
+(function(){
+ const cells={}; document.querySelectorAll('[data-cell]').forEach(el=>cells[el.dataset.cell]=el);
+ function num(v){if(!v)return 0;let s=String(v).replace(/₺/g,'').replace(/\s/g,'').replace(/\./g,'').replace(',','.');let n=Number(s);return Number.isFinite(n)?n:0;}
+ function value(ref){let el=cells[ref];if(!el)return 0;let f=el.dataset.formula;if(f)return evaluate(f);return num(el.innerText.trim());}
+ function evaluate(formula){
+   let expr=formula.slice(1).replace(/\$?([A-Z]{1,3})\$?(\d+)/g,(_,col,row)=>String(value(col+row)));
+   if(!/^[0-9+\-*/().\s]+$/.test(expr))return 0;
+   try{return Function('"use strict";return ('+expr+')')()||0}catch(e){return 0}
+ }
+ function fmt(el,n){
+   if(el.classList.contains('percent'))return (n*100).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+   if(el.classList.contains('formula') && /^=/.test(el.dataset.formula||''))return n.toLocaleString('tr-TR',{maximumFractionDigits:2});
+   return n.toLocaleString('tr-TR',{maximumFractionDigits:2});
+ }
+ function recalc(){
+   document.querySelectorAll('[data-formula]').forEach(el=>{
+     const n=evaluate(el.dataset.formula);
+     el.textContent=fmt(el,n);
+   });
+ }
+ document.querySelectorAll('[contenteditable="true"]').forEach(el=>{
+   el.addEventListener('input',recalc);
+   el.addEventListener('blur',recalc);
+ });
+ recalc();
+})();
+
+(function(){
+ const overlay=document.getElementById('dateRangeOverlay');
+ const startInput=document.getElementById('inventoryStartDate');
+ const endInput=document.getElementById('inventoryEndDate');
+ const sourceDate=document.querySelector('[data-cell="C4"]');
+ const sourceDays=document.querySelector('[data-cell="F4"]');
+ const mobileDate=document.querySelector('[data-mobile-cell="C4"]');
+ const mobileDays=document.querySelector('[data-mobile-cell="F4"]');
+ const closedInput=document.getElementById('closedDayDate');
+ const closedList=document.getElementById('closedDaysList');
+ const closedCount=document.getElementById('closedDaysCount');
+ const closedAdd=document.getElementById('addClosedDay');
+ const CLOSED_KEY='envanter_analiz_kapali_gunler_v1';
+ let closedDays=[];
+ try{closedDays=JSON.parse(localStorage.getItem(CLOSED_KEY)||'[]');if(!Array.isArray(closedDays))closedDays=[];}catch(e){closedDays=[];}
+ if(!overlay||!sourceDate||!sourceDays)return;
+ sourceDays.setAttribute('contenteditable','false');
+ if(mobileDays)mobileDays.setAttribute('contenteditable','false');
+ function toISO(text){
+   const m=String(text||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+   if(!m)return '';return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ }
+ function toTR(iso){if(!iso)return '';const p=iso.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+ function inRange(iso){return !!(startInput.value&&endInput.value&&iso>=startInput.value&&iso<=endInput.value);}
+ function renderClosedDays(){
+   if(!closedList)return;
+   const relevant=closedDays.filter(inRange).sort();
+   closedList.innerHTML=relevant.length?relevant.map(d=>'<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:2px 0"><span>'+toTR(d)+'</span><button type="button" data-remove-closed="'+d+'" style="border:0;background:none;color:#b91c1c;font-weight:700;padding:2px 7px">Sil</button></div>').join(''):'Seçilen aralıkta kapalı gün eklenmedi.';
+   if(closedCount)closedCount.textContent='Aralık içindeki kapalı gün: '+relevant.length;
+   closedList.querySelectorAll('[data-remove-closed]').forEach(btn=>btn.addEventListener('click',()=>{closedDays=closedDays.filter(x=>x!==btn.dataset.removeClosed);localStorage.setItem(CLOSED_KEY,JSON.stringify(closedDays));renderClosedDays();}));
+   updateClosedDayPreview();
+ }
+ function updateClosedDayPreview(){
+   if(!startInput.value||!endInput.value||endInput.value<startInput.value){
+     if(closedCount)closedCount.textContent='Kapalı gün sayısı ve gün hesabı için tarih aralığını seçin.';
+     return;
+   }
+   const start=new Date(startInput.value+'T00:00:00');
+   const end=new Date(endInput.value+'T00:00:00');
+   const totalDays=Math.floor((end-start)/86400000)+1;
+   const selected=closedInput&&closedInput.value;
+   const counted=new Set(closedDays.filter(d=>d>=startInput.value&&d<=endInput.value));
+   if(selected&&selected>=startInput.value&&selected<=endInput.value)counted.add(selected);
+   const days=Math.max(0,totalDays-counted.size);
+   if(closedCount)closedCount.textContent='Aralık içindeki kapalı gün: '+counted.size+' | Hesaplanan envanter günü: '+days;
+ }
+ function openPicker(){
+   const dates=sourceDate.innerText.match(/\d{1,2}\.\d{1,2}\.\d{4}/g)||[];
+   startInput.value=dates[0]?toISO(dates[0]):'';
+   endInput.value=dates[1]?toISO(dates[1]):'';
+   if(closedInput)closedInput.value='';
+   renderClosedDays();
+   overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');
+ }
+ function closePicker(){overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true');}
+ [sourceDate,mobileDate,sourceDays,mobileDays].filter(Boolean).forEach(el=>{
+   el.setAttribute('contenteditable','false');el.style.cursor='pointer';
+   el.setAttribute('role','button');el.setAttribute('aria-label','Tarih aralığını ve kapalı günleri seç');
+   el.addEventListener('click',openPicker);
+ });
+ if(closedAdd)closedAdd.addEventListener('click',()=>{
+   const d=closedInput&&closedInput.value;
+   if(!d){alert('Önce kapalı gün tarihini seçin.');return;}
+   if(!startInput.value||!endInput.value){alert('Önce başlangıç ve bitiş tarihlerini seçin.');return;}
+   if(d<startInput.value||d>endInput.value){alert('Kapalı gün, başlangıç ve bitiş tarihleri arasında olmalı.');return;}
+   if(!closedDays.includes(d)){closedDays.push(d);localStorage.setItem(CLOSED_KEY,JSON.stringify(closedDays));}
+   closedInput.value='';renderClosedDays();
+ });
+ if(closedInput)closedInput.addEventListener('change',updateClosedDayPreview);
+ [startInput,endInput].forEach(el=>el.addEventListener('change',()=>{renderClosedDays();updateClosedDayPreview();}));
+ document.getElementById('cancelDateRange').addEventListener('click',closePicker);
+ document.getElementById('applyDateRange').addEventListener('click',()=>{
+   if(!startInput.value||!endInput.value){alert('Lütfen başlangıç ve bitiş tarihlerini seçin.');return;}
+   const start=new Date(startInput.value+'T00:00:00');
+   const end=new Date(endInput.value+'T00:00:00');
+   if(end<start){alert('Bitiş tarihi başlangıç tarihinden önce olamaz.');return;}
+   const totalDays=Math.floor((end-start)/86400000)+1;
+   const countedClosedDays=new Set(closedDays.filter(d=>d>=startInput.value&&d<=endInput.value));
+   const selectedClosedDay=closedInput&&closedInput.value;
+   if(selectedClosedDay&&selectedClosedDay>=startInput.value&&selectedClosedDay<=endInput.value)countedClosedDays.add(selectedClosedDay);
+   const days=Math.max(0,totalDays-countedClosedDays.size);
+   const shown=toTR(startInput.value)+'\n'+toTR(endInput.value);
+   sourceDate.innerText=shown;sourceDays.innerText=String(days);
+   if(mobileDate)mobileDate.textContent=toTR(startInput.value)+' '+toTR(endInput.value);
+   if(mobileDays)mobileDays.innerText=String(days);
+   sourceDate.dispatchEvent(new Event('input',{bubbles:true}));
+   sourceDays.dispatchEvent(new Event('input',{bubbles:true}));
+   closePicker();
+ });
+ overlay.addEventListener('click',ev=>{if(ev.target===overlay)closePicker();});
+})();
+</script>
+<script>
+(function(){
+ const STORAGE_KEY='envanter_analiz_form_verileri_v1';
+ const refs=['C2','F2','I2','C4','F4','I4','C5','C6','I5','I6',
+  'G10','G11','G12','G13','G14','G15','G16','G17','G18','G19','G20','G22',
+  'J10','J11','J12','J13','J14','J15','J16','J17','J18','J19','J20',
+  'C27','D27','E27','F27','G27','H27','I27','C30','C35','C40',
+  'C45','D45','G45','H45','C46','D46','G46','H46','D47','E47','F47','G47','H47','I47'];
+ const get=ref=>document.querySelector('[data-cell="'+ref+'"]');
+ const mobile=ref=>document.querySelector('[data-mobile-cell="'+ref+'"]');
+ function save(){const data={};refs.forEach(ref=>{const el=get(ref);if(el)data[ref]=el.innerText;});try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){}}
+ let saved={};try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{};}catch(e){saved={};}
+ refs.forEach(ref=>{const el=get(ref);if(el&&Object.prototype.hasOwnProperty.call(saved,ref)){el.innerText=saved[ref];const m=mobile(ref);if(m)m.textContent=saved[ref];}});
+ const recalcTrigger=get('I4');if(recalcTrigger)recalcTrigger.dispatchEvent(new Event('input',{bubbles:true}));
+ document.addEventListener('input',ev=>{
+  const el=ev.target;
+  if(el&&el.dataset&&el.dataset.cell&&refs.includes(el.dataset.cell)){const m=mobile(el.dataset.cell);if(m&&document.activeElement!==m)m.textContent=el.innerText;save();}
+  if(el&&el.dataset&&el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))save();
+ });
+ document.addEventListener('blur',ev=>{const el=ev.target;if(el&&el.dataset&&((el.dataset.cell&&refs.includes(el.dataset.cell))||(el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))))save();},true);
+ const mobilePrint=document.getElementById('mobilePrintButton');
+ if(mobilePrint)mobilePrint.addEventListener('click',()=>window.print());
+ const clear=document.getElementById('clearSheetButton');
+ if(clear)clear.addEventListener('click',()=>{
+  if(!confirm('Girilen tüm veriler temizlensin mi? Bu işlem geri alınamaz.'))return;
+  refs.forEach(ref=>{const el=get(ref);if(el){el.innerText='';el.dispatchEvent(new Event('input',{bubbles:true}));}const m=mobile(ref);if(m)m.textContent='';});
+  try{localStorage.removeItem(STORAGE_KEY);}catch(e){}
+  const trigger=get('I4');if(trigger)trigger.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ save();
+})();
+</script>
+</body></html>
