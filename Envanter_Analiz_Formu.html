@@ -312,7 +312,7 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
  </div></section>
  <div class="m-actions"><button type="button" id="mobilePrintButton">ÇIKTI YAZDIR</button><button type="button" id="clearSheetButton">SAYFAYI TEMİZLE</button></div>
 </div>
-<div class="actions"><button onclick="window.print()">ÇIKTI YAZDIR</button><div class="hint">Yazdırma ekranında “PDF olarak kaydet” seçeneğini kullanabilirsiniz.</div></div><div class="date-range-overlay" id="dateRangeOverlay" aria-hidden="true">
+<div class="actions"><button onclick="envanterPdfOlustur()">PDF OLARAK İNDİR</button><div class="hint">Yazdırma ekranında “PDF olarak kaydet” seçeneğini kullanabilirsiniz.</div></div><div class="date-range-overlay" id="dateRangeOverlay" aria-hidden="true">
  <div class="date-range-panel" role="dialog" aria-modal="true" aria-labelledby="dateRangeTitle">
   <h3 id="dateRangeTitle">Envanter tarih aralığı</h3>
   <label for="inventoryStartDate">Başlangıç tarihi</label>
@@ -585,7 +585,13 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
  });
  document.addEventListener('blur',ev=>{const el=ev.target;if(el&&el.dataset&&((el.dataset.cell&&refs.includes(el.dataset.cell))||(el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))))save();},true);
  const mobilePrint=document.getElementById('mobilePrintButton');
- if(mobilePrint)mobilePrint.addEventListener('click',()=>window.print());
+ if(mobilePrint)mobilePrint.addEventListener('click',()=>{
+  if(window.AppInventor && window.AppInventor.setWebViewString){
+    window.AppInventor.setWebViewString('ENVANTER_YAZDIR');
+  }else{
+    window.print();
+  }
+});
  const clear=document.getElementById('clearSheetButton');
  if(clear)clear.addEventListener('click',()=>{
   if(!confirm('Girilen tüm veriler temizlensin mi? Bu işlem geri alınamaz.'))return;
@@ -596,4 +602,51 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
  save();
 })();
 </script>
+ 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+async function envanterPdfOlustur() {
+  try {
+    if (!window.html2pdf) {
+      alert("PDF kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.");
+      return;
+    }
+
+    const alan = document.querySelector(".sheet");
+
+    const ayarlar = {
+      margin: 5,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: {
+        unit: "mm",
+        format: "a4",
+        orientation: "portrait"
+      }
+    };
+
+    const pdfBlob = await html2pdf()
+      .set(ayarlar)
+      .from(alan)
+      .outputPdf("blob");
+
+    const pdfAdresi = URL.createObjectURL(pdfBlob);
+
+    if (window.AppInventor && window.AppInventor.setWebViewString) {
+      window.AppInventor.setWebViewString(pdfAdresi);
+
+      setTimeout(() => {
+        URL.revokeObjectURL(pdfAdresi);
+      }, 60000);
+    } else {
+      alert("Kodular bağlantısı bulunamadı.");
+    }
+
+  } catch (hata) {
+    alert("PDF oluşturulamadı: " + hata.message);
+  }
+}
+</script>
+
 </body></html>
