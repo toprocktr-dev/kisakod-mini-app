@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mağaza Araçları</title>
+
+<style>
+:root{
+  --green:#16834b;
+  --green-dark:#11683b;
+  --nav:#172b3a;
+  --bg:#eef1f3;
+  --border:#c5cdd3;
+  --text:#17232d;
+  --muted:#64727d;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+}
+
+header{
+  min-height:72px;
+  padding:13px 16px;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  color:#fff;
+  background:var(--nav);
+  box-shadow:0 2px 7px #172b3a25;
+}
+
+.back-button{
+  width:40px;
+  height:40px;
+  flex:0 0 40px;
+  border:1px solid #ffffff55;
+  border-radius:9px;
+  background:#ffffff12;
+  color:white;
+  font-size:25px;
+  cursor:pointer;
+}
+
+.header-copy{min-width:0}
+
+header h1{
+  margin:0 0 4px;
+  font-size:19px;
+  letter-spacing:.4px;
+}
+
+header p{
+  margin:0;
+  color:#d3dde5;
+  font-size:11px;
+}
+
+main{
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  padding:18px 13px 28px;
+}
+
+.welcome{
+  padding:17px 15px;
+  margin-bottom:14px;
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+
+.welcome h2{
+  margin:0 0 6px;
+  font-size:16px;
+  color:#263746;
+}
+
+.welcome p{
+  margin:0;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
+}
+
+.menu-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:11px;
+}
+
+.menu-card{
+  position:relative;
+  min-height:150px;
+  padding:15px 13px 13px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:left;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:#fff;
+  color:var(--text);
+  font:inherit;
+  cursor:pointer;
+  box-shadow:0 1px 3px #172b3a0d;
+  transition:transform .15s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.menu-card:active{transform:scale(.985)}
+
+.card-icon{
+  width:43px;
+  height:43px;
+  margin-bottom:12px;
+  display:grid;
+  place-items:center;
+  border-radius:9px;
+  background:#e8f2ec;
+  color:var(--green-dark);
+  font-size:23px;
+}
+
+.card-icon svg{
+  width:25px;
+  height:25px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.card-title{
+  font-size:14px;
+  font-weight:700;
+  margin-bottom:6px;
+  color:#263746;
+}
+
+.card-desc{
+  font-size:11px;
+  line-height:1.45;
+  color:var(--muted);
+  padding-right:8px;
+}
+
+.card-arrow{
+  position:absolute;
+  right:13px;
+  bottom:13px;
+  color:#87949d;
+  font-size:18px;
+}
+
+footer{
+  padding:8px 12px 18px;
+  text-align:center;
+  color:#87949d;
+  font-size:10px;
+}
+
+.loading-overlay{
+  position:fixed;
+  inset:0;
+  z-index:999999;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  background:rgba(238,241,243,.96);
+}
+
+.loading-overlay.active{display:flex}
+
+.loading-card{
+  width:100%;
+  max-width:310px;
+  padding:25px 20px 22px;
+  text-align:center;
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 5px 22px #172b3a20;
+}
+
+.loading-spinner{
+  width:43px;
+  height:43px;
+  margin:0 auto 15px;
+  border:4px solid #dce8e0;
+  border-top-color:var(--green);
+  border-radius:50%;
+  animation:loadingSpin .8s linear infinite;
+}
+
+@keyframes loadingSpin{to{transform:rotate(360deg)}}
+
+.loading-title{
+  margin:0 0 7px;
+  color:#263746;
+  font-size:16px;
+}
+
+.loading-message{
+  margin:0;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
+}
+
+@media(max-width:360px){
+  main{padding:12px 9px 22px}
+  .menu-grid{gap:8px}
+  .menu-card{min-height:143px;padding:12px 10px}
+  .card-title{font-size:13px}
+  .card-desc{font-size:10px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <button class="back-button" onclick="anaSayfayaDon()" aria-label="Geri">‹</button>
+  <div class="header-copy">
+    <h1>MAĞAZA ARAÇLARI</h1>
+    <p>Mağaza içi yardımcı araçlar</p>
+  </div>
+</header>
+
+<main>
+
+  <section class="welcome">
+    <h2>Mağaza Araçları</h2>
+    <p>Mağaza işlemlerinde kullanabileceğiniz yardımcı araçları buradan açabilirsiniz.</p>
+  </section>
+
+  <section class="menu-grid" aria-label="Mağaza araçları">
+
+    <button class="menu-card" type="button" onclick="envanterAnalizAc()">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 19V5M4 19h17"/>
+          <rect x="7" y="12" width="3" height="7" rx="1"/>
+          <rect x="12" y="8" width="3" height="11" rx="1"/>
+          <rect x="17" y="4" width="3" height="15" rx="1"/>
+        </svg>
+      </span>
+      <span class="card-title">Envanter Analiz Formu</span>
+      <span class="card-desc">Envanter işlemleri ve analiz çalışmaları</span>
+      <span class="card-arrow" aria-hidden="true">›</span>
+    </button>
+
+  </section>
+
+</main>
+
+<footer>MAĞAZA ASİSTANI</footer>
+
+<div id="pageLoading" class="loading-overlay" role="status" aria-live="polite">
+  <div class="loading-card">
+    <div class="loading-spinner"></div>
+    <h2 class="loading-title" id="loadingTitle">Sayfa açılıyor...</h2>
+    <p class="loading-message" id="loadingMessage">Lütfen bekleyiniz.</p>
+  </div>
+</div>
+
+<script>
+var sayfaGecisiBasladi=false;
+
+function yuklemeEkraniGoster(baslik,mesaj){
+  document.getElementById('loadingTitle').textContent=baslik;
+  document.getElementById('loadingMessage').textContent=mesaj;
+  document.getElementById('pageLoading').classList.add('active');
+}
+
+function anaSayfayaDon(){
+  if(sayfaGecisiBasladi)return;
+  sayfaGecisiBasladi=true;
+
+  yuklemeEkraniGoster(
+    'Ana sayfa açılıyor...',
+    'Lütfen bekleyiniz.'
+  );
+
+  window.location.href='index.html';
+}
+
+function envanterAnalizAc(){
+  if(sayfaGecisiBasladi)return;
+  sayfaGecisiBasladi=true;
+
+  yuklemeEkraniGoster(
+    'Envanter Analiz Formu açılıyor...',
+    'Form hazırlanıyor. Lütfen bekleyiniz.'
+  );
+
+  window.location.href='https://toprocktr-dev.github.io/kisakod-mini-app/Envanter_Analiz_Formu.html';
+}
+</script>
+
+</body>
+</html>
