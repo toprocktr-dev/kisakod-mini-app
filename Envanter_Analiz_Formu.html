@@ -587,9 +587,11 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
  const mobilePrint = document.getElementById('mobilePrintButton');
 
 if (mobilePrint) {
-  mobilePrint.onclick = function() {
-    alert("BUTON ÇALIŞIYOR!");
-  };
+  mobilePrint.addEventListener('click', () => {
+    if (window.AppInventor && window.AppInventor.setWebViewString) {
+      window.AppInventor.setWebViewString('ENVANTER_YAZDIR');
+    }
+  });
 }
  const clear=document.getElementById('clearSheetButton');
  if(clear)clear.addEventListener('click',()=>{
