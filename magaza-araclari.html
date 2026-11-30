@@ -319,6 +319,23 @@ footer{
 #sideMenu.side-menu.open{
   transform:translateX(0);
 }
+  /* ÜST BAŞLIK VE MENÜ BUTONU SOL HİZALAMA */
+header{
+  justify-content:flex-start !important;
+  text-align:left !important;
+}
+
+.menu-toggle{
+  margin-left:0 !important;
+  order:0;
+  flex:0 0 42px;
+}
+
+.header-copy{
+  flex:1;
+  min-width:0;
+  text-align:left;
+}
 </style>
 </head>
 
@@ -333,32 +350,7 @@ footer{
   </div>
 </header>
 
-<main>
-
-  <section class="welcome">
-    <h2>Mağaza Araçları</h2>
-    <p>Mağaza işlemlerinde kullanabileceğiniz yardımcı araçları buradan açabilirsiniz.</p>
-  </section>
-
-  <section class="menu-grid" aria-label="Mağaza araçları">
-
-    <button class="menu-card" type="button" onclick="envanterAnalizAc()">
-      <span class="card-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M4 19V5M4 19h17"/>
-          <rect x="7" y="12" width="3" height="7" rx="1"/>
-          <rect x="12" y="8" width="3" height="11" rx="1"/>
-          <rect x="17" y="4" width="3" height="15" rx="1"/>
-        </svg>
-      </span>
-      <span class="card-title">Envanter Analiz Formu</span>
-      <span class="card-desc">Envanter işlemleri ve analiz çalışmaları</span>
-      <span class="card-arrow" aria-hidden="true">›</span>
-    </button>
-
-  </section>
-
-</main>
+<main></main>
 <div class="menu-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
 
 <nav class="side-menu" id="sideMenu">
@@ -367,7 +359,9 @@ footer{
     <button class="menu-close" onclick="closeMenu()">×</button>
   </div>
 
-  <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 1</button>
+ <button class="menu-item" type="button" onclick="envanterAnalizAc()">
+  ENVANTER ANALİZ FORMU 1
+</button>
   <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 2</button>
   <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 3</button>
   <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 4</button>
