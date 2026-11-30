@@ -310,20 +310,27 @@ footer{
   text-align:left;
   cursor:pointer;
 }
+  #sideMenu.side-menu{
+  left:0 !important;
+  right:auto !important;
+  transform:translateX(-105%);
+}
+
+#sideMenu.side-menu.open{
+  transform:translateX(0);
+}
 </style>
 </head>
 
 <body>
 
 <header>
-  <button class="back-button" onclick="anaSayfayaDon()" aria-label="Ana sayfaya dön">‹</button>
+  <button class="menu-toggle" onclick="toggleMenu()" aria-label="Menüyü aç">☰</button>
 
   <div class="header-copy">
     <h1>MAĞAZA ARAÇLARI</h1>
     <p>Mağaza içi yardımcı araçlar</p>
   </div>
-
-  <button class="menu-toggle" onclick="toggleMenu()" aria-label="Menüyü aç">☰</button>
 </header>
 
 <main>
