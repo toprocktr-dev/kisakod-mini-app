@@ -350,6 +350,26 @@ header{
   cursor:pointer;
   margin-bottom:5px;
 }
+  .title-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.title-row h1{
+  margin:0 0 4px;
+  font-size:19px;
+  letter-spacing:.4px;
+}
+
+.version{
+  margin-left:auto;
+  color:#c5d2dc;
+  font-size:10px;
+  font-weight:600;
+  white-space:nowrap;
+}
 </style>
 </head>
 
@@ -358,10 +378,11 @@ header{
 <header>
   <button class="menu-toggle" onclick="toggleMenu()" aria-label="Menüyü aç">☰</button>
 
-  <div class="header-copy">
-    <h1>MAĞAZA ARAÇLARI</h1>
-    <p>Mağaza içi yardımcı araçlar</p>
-  </div>
+  <div class="title-row">
+  <h1>MAĞAZA ARAÇLARI</h1>
+  <p>Mağaza içi yardımcı araçlar</p>
+  <span class="version">v.1.0.1</span>
+</div>
 </header>
 
 <main></main>
