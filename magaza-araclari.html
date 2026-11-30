@@ -226,17 +226,104 @@ footer{
   .card-title{font-size:13px}
   .card-desc{font-size:10px}
 }
+  .menu-toggle{
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  margin-left:auto;
+  border:1px solid #ffffff55;
+  border-radius:9px;
+  background:#ffffff12;
+  color:#fff;
+  font-size:23px;
+  cursor:pointer;
+}
+
+.menu-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  background:#07132180;
+  opacity:0;
+  visibility:hidden;
+  transition:.22s;
+}
+
+.menu-backdrop.open{
+  opacity:1;
+  visibility:visible;
+}
+
+.side-menu{
+  position:fixed;
+  z-index:1001;
+  top:0;
+  bottom:0;
+  left:0;
+  width:min(82vw,310px);
+  padding:18px 14px;
+  background:#fff;
+  box-shadow:8px 0 28px #00000030;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  transform:translateX(-105%);
+  transition:transform .26s ease;
+}
+
+.side-menu.open{
+  transform:translateX(0);
+}
+
+.menu-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:5px 3px 15px;
+  margin-bottom:5px;
+  border-bottom:1px solid #e2e8ed;
+  color:#263746;
+  font-weight:800;
+  font-size:14px;
+}
+
+.menu-close{
+  border:0;
+  background:#edf1f4;
+  color:#263746;
+  border-radius:8px;
+  width:34px;
+  height:34px;
+  font-size:21px;
+  cursor:pointer;
+}
+
+.side-menu .menu-item{
+  min-height:49px;
+  padding:11px 12px;
+  border:1px solid #c5cdd3;
+  border-radius:9px;
+  background:#fff;
+  color:#263746;
+  font-size:13px;
+  font-weight:700;
+  text-align:left;
+  cursor:pointer;
+}
 </style>
 </head>
 
 <body>
 
 <header>
-  <button class="back-button" onclick="anaSayfayaDon()" aria-label="Geri">‹</button>
+  <button class="back-button" onclick="anaSayfayaDon()" aria-label="Ana sayfaya dön">‹</button>
+
   <div class="header-copy">
     <h1>MAĞAZA ARAÇLARI</h1>
     <p>Mağaza içi yardımcı araçlar</p>
   </div>
+
+  <button class="menu-toggle" onclick="toggleMenu()" aria-label="Menüyü aç">☰</button>
 </header>
 
 <main>
@@ -265,7 +352,19 @@ footer{
   </section>
 
 </main>
+<div class="menu-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
 
+<nav class="side-menu" id="sideMenu">
+  <div class="menu-heading">
+    <span>MAĞAZA ARAÇLARI</span>
+    <button class="menu-close" onclick="closeMenu()">×</button>
+  </div>
+
+  <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 1</button>
+  <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 2</button>
+  <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 3</button>
+  <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 4</button>
+</nav>
 <footer>MAĞAZA ASİSTANI</footer>
 
 <div id="pageLoading" class="loading-overlay" role="status" aria-live="polite">
@@ -284,7 +383,15 @@ function yuklemeEkraniGoster(baslik,mesaj){
   document.getElementById('loadingMessage').textContent=mesaj;
   document.getElementById('pageLoading').classList.add('active');
 }
+function toggleMenu(){
+  document.getElementById('sideMenu').classList.toggle('open');
+  document.getElementById('menuBackdrop').classList.toggle('open');
+}
 
+function closeMenu(){
+  document.getElementById('sideMenu').classList.remove('open');
+  document.getElementById('menuBackdrop').classList.remove('open');
+}
 function anaSayfayaDon(){
   if(sayfaGecisiBasladi)return;
   sayfaGecisiBasladi=true;
@@ -294,9 +401,8 @@ function anaSayfayaDon(){
     'Lütfen bekleyiniz.'
   );
 
-  window.location.href='index.html';
+  window.location.href='anasayfa.html';
 }
-
 function envanterAnalizAc(){
   if(sayfaGecisiBasladi)return;
   sayfaGecisiBasladi=true;
