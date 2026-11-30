@@ -260,6 +260,7 @@ footer{
   top:0;
   bottom:0;
   left:0;
+  right:auto;
   width:min(82vw,310px);
   padding:18px 14px;
   background:#fff;
@@ -269,12 +270,12 @@ footer{
   gap:9px;
   transform:translateX(-105%);
   transition:transform .26s ease;
+  overflow-y:auto;
 }
 
 .side-menu.open{
   transform:translateX(0);
 }
-
 .menu-heading{
   display:flex;
   align-items:center;
@@ -336,6 +337,19 @@ header{
   min-width:0;
   text-align:left;
 }
+  .home-return-button{
+  min-height:49px;
+  padding:11px 12px;
+  border:1px solid #b8d8c6;
+  border-radius:9px;
+  background:#e8f4ed;
+  color:#11683b;
+  font-size:13px;
+  font-weight:800;
+  text-align:left;
+  cursor:pointer;
+  margin-bottom:5px;
+}
 </style>
 </head>
 
@@ -354,17 +368,25 @@ header{
 <div class="menu-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
 
 <nav class="side-menu" id="sideMenu">
+
   <div class="menu-heading">
-    <span>MAĞAZA ARAÇLARI</span>
+    <span>MAĞAZA ARAÇLARI MENÜSÜ</span>
     <button class="menu-close" onclick="closeMenu()">×</button>
   </div>
 
- <button class="menu-item" type="button" onclick="envanterAnalizAc()">
+  <button type="button"
+    class="home-return-button"
+    onclick="anaSayfayaDon()">
+    ⌂ Ana Sayfaya Dön
+  </button>
+
+   <button class="menu-item" type="button" onclick="envanterAnalizAc()">
   ENVANTER ANALİZ FORMU 1
 </button>
   <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 2</button>
   <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 3</button>
   <button class="menu-item" type="button">ENVANTER ANALİZ FORMU 4</button>
+
 </nav>
 <footer>MAĞAZA ASİSTANI</footer>
 
