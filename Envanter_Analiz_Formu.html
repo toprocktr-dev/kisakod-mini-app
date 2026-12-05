@@ -575,11 +575,22 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
  let saved={};try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{};}catch(e){saved={};}
  refs.forEach(ref=>{const el=get(ref);if(el&&Object.prototype.hasOwnProperty.call(saved,ref)){el.innerText=saved[ref];const m=mobile(ref);if(m)m.textContent=saved[ref];}});
  const recalcTrigger=get('I4');if(recalcTrigger)recalcTrigger.dispatchEvent(new Event('input',{bubbles:true}));
+ let clearInProgress = false;
  document.addEventListener('input',ev=>{
+  if(clearInProgress) return;
+
   const el=ev.target;
-  if(el&&el.dataset&&el.dataset.cell&&refs.includes(el.dataset.cell)){const m=mobile(el.dataset.cell);if(m&&document.activeElement!==m)m.textContent=el.innerText;save();}
-  if(el&&el.dataset&&el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))save();
- });
+
+  if(el&&el.dataset&&el.dataset.cell&&refs.includes(el.dataset.cell)){
+    const m=mobile(el.dataset.cell);
+    if(m&&document.activeElement!==m)m.textContent=el.innerText;
+    save();
+  }
+
+  if(el&&el.dataset&&el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell)){
+    save();
+  }
+});
  document.addEventListener('blur',ev=>{const el=ev.target;if(el&&el.dataset&&((el.dataset.cell&&refs.includes(el.dataset.cell))||(el.dataset.mobileCell&&refs.includes(el.dataset.mobileCell))))save();},true);
  const mobilePrint=document.getElementById('mobilePrintButton');
  if(mobilePrint)mobilePrint.addEventListener('click',()=>{
@@ -592,11 +603,30 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
  const clear=document.getElementById('clearSheetButton');
  if(clear)clear.addEventListener('click',()=>{
   if(!confirm('Girilen tüm veriler temizlensin mi? Bu işlem geri alınamaz.'))return;
-  refs.forEach(ref=>{const el=get(ref);if(el){el.innerText='';el.dispatchEvent(new Event('input',{bubbles:true}));}const m=mobile(ref);if(m)m.textContent='';});
-  try{localStorage.removeItem(STORAGE_KEY);}catch(e){}
-  const trigger=get('I4');if(trigger)trigger.dispatchEvent(new Event('input',{bubbles:true}));
- });
- save();
+
+  clearInProgress = true;
+
+  refs.forEach(ref=>{
+    const el=get(ref);
+    if(el)el.innerText='';
+
+    const m=mobile(ref);
+    if(m)m.textContent='';
+  });
+
+  try{
+    localStorage.removeItem(STORAGE_KEY);
+  }catch(e){}
+
+  const trigger=get('I4');
+  if(trigger){
+    trigger.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+
+ clearInProgress = false;
+});
+
+save();
 })();
 </script>
 
