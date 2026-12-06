@@ -294,12 +294,17 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
       document.body.style.overflow = '';
     }
 
-    async function loadPosters() {
+    async function loadPosters(initData) {
       try {
-        const response = await fetch(`${API_URL}?func=${encodeURIComponent(API_FUNCTION)}`, { method: 'GET', cache: 'no-store' });
+        const response = await fetch(
+  `${API_URL}?func=${encodeURIComponent(API_FUNCTION)}&initData=${encodeURIComponent(initData)}`,
+  { method: 'GET', cache: 'no-store' }
+);
         if (!response.ok) throw new Error(`Sunucu yanıtı: ${response.status}`);
         const data = await response.json();
-        if (!Array.isArray(data)) throw new Error('API beklenen liste biçiminde veri döndürmedi.');
+        if (!response.ok || !Array.isArray(data)) {
+  throw new Error(data.message || 'Telegram doğrulaması başarısız veya API yanıtı hatalı.');
+}
         // İlk satır sütun başlıklarıdır; afiş kaydı olarak kullanılmaz.
         const rows = data.slice(1);
         allPosters = makeGroups(rows);
@@ -354,7 +359,25 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
       touchStartY = 0;
     }, { passive: true });
 
-    loadPosters();
+    // Telegram doğrulaması için ana sayfadan initData bekle
+let afisYuklemeBaslatildi = false;
+
+window.addEventListener("message", function(event) {
+
+  if (event.origin !== window.location.origin) return;
+  if (event.source !== window.parent) return;
+  if (afisYuklemeBaslatildi) return;
+
+  const initData = event.data && event.data.type === "KISAKOD_TG_AUTH"
+    ? event.data.initData
+    : "";
+
+  if (!initData) return;
+
+  afisYuklemeBaslatildi = true;
+  loadPosters(initData);
+
+});
 // Sağ tıklama menüsünü engelle
 document.addEventListener("contextmenu", function(e) {
   if (e.target.closest("input, textarea")) return;
