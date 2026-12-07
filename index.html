@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.3.4";
+const KISAKOD_SURUM = "1.3.5";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -716,7 +716,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.3.4</span>
+    <span class="app-version">v.1.3.5</span>
   </div>
 
   <div class="search-row">
@@ -1156,54 +1156,41 @@ function urunAdlariOnbellektenOku() {
   }
 }
 
-// Mevcut READ_PRODUCTS3 verisinden ürün adlarını yükle.
-// Yeni bir API fonksiyonu/adresi kullanılmaz.
+// Ürün adlarını ayrı READ_PRODUCT_NAMES API adresinden yükle.
+// Ürün arama API_URL adresi aynen korunur.
 async function urunAdlariniYukle() {
   try {
-    const url = API_URL + "?func=READ_PRODUCTS3";
+    const url = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec?func=READ_PRODUCT_NAMES";
 
     const response = await fetch(url, {
       cache: "no-store"
     });
 
     if (!response.ok) {
-      throw new Error("READ_PRODUCTS3 bağlantı hatası: " + response.status);
+      throw new Error("READ_PRODUCT_NAMES bağlantı hatası: " + response.status);
     }
 
     const data = await response.json();
 
-    // READ_PRODUCTS3 biçimi: ilk satır sütun başlıkları, devamı ürünler.
-    if (!Array.isArray(data) || data.length < 2 || !Array.isArray(data[0])) {
-      throw new Error("READ_PRODUCTS3 beklenen tablo verisini döndürmedi.");
+    // READ_PRODUCT_NAMES doğrudan ürün adlarından oluşan dizi döndürür.
+    if (!Array.isArray(data)) {
+      throw new Error("READ_PRODUCT_NAMES beklenen dizi verisini döndürmedi.");
     }
-
-    const basliklar = data[0].map(x => String(x ?? "").trim());
-    const normalizeBaslik = value => urunAdiNormalize(value).replace(/\s+/g, "");
-    const aranacakBasliklar = ["MARKA", "AÇIKLAMA", "ACIKLAMA", "ÜRÜN ADI", "URUN ADI", "ÜRÜN", "URUN", "KOD"];
-    let adSutunu = -1;
-
-    for (const baslik of aranacakBasliklar) {
-      adSutunu = basliklar.findIndex(x => normalizeBaslik(x) === normalizeBaslik(baslik));
-      if (adSutunu >= 0) break;
-    }
-
-    // Mevcut ürün tablosunda ürün adı ikinci sütundadır.
-    if (adSutunu < 0) adSutunu = 1;
 
     const adlar = [...new Set(
-      data.slice(1)
-        .filter(row => Array.isArray(row))
-        .map(row => String(row[adSutunu] ?? "").trim())
+      data
+        .filter(ad => typeof ad === "string")
+        .map(ad => ad.trim())
         .filter(ad => ad.length > 0)
     )];
 
     if (!adlar.length) {
-      throw new Error("READ_PRODUCTS3 verisinde ürün adı bulunamadı.");
+      throw new Error("READ_PRODUCT_NAMES boş ürün listesi döndürdü.");
     }
 
     tumUrunAdlari = adlar;
     localStorage.setItem(PRODUCT_NAMES_KEY, JSON.stringify(adlar));
-    console.log("Ürün öneri listesi READ_PRODUCTS3 üzerinden güncellendi:", adlar.length);
+    console.log("Ürün öneri listesi READ_PRODUCT_NAMES üzerinden güncellendi:", adlar.length);
 
   } catch (e) {
     console.warn("Ürün adları yüklenemedi; kayıtlı önbellek kullanılacak:", e);
