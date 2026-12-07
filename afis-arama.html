@@ -302,8 +302,15 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
 );
         if (!response.ok) throw new Error(`Sunucu yanıtı: ${response.status}`);
         const data = await response.json();
-        if (!response.ok || !Array.isArray(data)) {
-  throw new Error(data.message || 'Telegram doğrulaması başarısız veya API yanıtı hatalı.');
+       if (
+  !response.ok ||
+  !Array.isArray(data)
+) {
+  throw new Error(
+    data && data.message
+      ? data.message
+      : "Telegram doğrulaması başarısız veya API yanıtı hatalı."
+  );
 }
         // İlk satır sütun başlıklarıdır; afiş kaydı olarak kullanılmaz.
         const rows = data.slice(1);
