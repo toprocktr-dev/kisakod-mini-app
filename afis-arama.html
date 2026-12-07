@@ -164,6 +164,7 @@ img {
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec';
     const API_FUNCTION = 'READ_AFISLER_DRIVE';
+    const AFIS_CACHE_KEY = 'kisakod_afis_cache_v1';
 
     const grid = document.getElementById('posterGrid');
     const searchInput = document.getElementById('searchInput');
@@ -294,39 +295,89 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
       document.body.style.overflow = '';
     }
 
-    async function loadPosters(initData) {
-      try {
-        const response = await fetch(
-  `${API_URL}?func=${encodeURIComponent(API_FUNCTION)}&initData=${encodeURIComponent(initData)}`,
-  { method: 'GET', cache: 'no-store' }
-);
-        if (!response.ok) throw new Error(`Sunucu yanıtı: ${response.status}`);
-        const data = await response.json();
-       if (
-  !response.ok ||
-  !Array.isArray(data)
-) {
-  throw new Error(
-    data && data.message
-      ? data.message
-      : "Telegram doğrulaması başarısız veya API yanıtı hatalı."
-  );
-}
-        // İlk satır sütun başlıklarıdır; afiş kaydı olarak kullanılmaz.
-        const rows = data.slice(1);
-        allPosters = makeGroups(rows);
-        if (!allPosters.length) {
-          posterCount.textContent = '0';
-          grid.innerHTML = '<div class="state"><strong>Afiş bulunamadı</strong>API bağlantısı kuruldu ancak görüntülenecek geçerli kayıt gelmedi.</div>';
-          return;
-        }
-        renderGroups(allPosters.slice(0, 10));
-      } catch (error) {
-        console.error('Afiş yükleme hatası:', error);
-        posterCount.textContent = '—';
-        grid.innerHTML = '<div class="state"><strong>Afişler yüklenemedi</strong>Bağlantı veya API yanıtı kontrol edilemedi. Sayfayı yenileyip tekrar deneyin.<br><small style="display:block;margin-top:8px">' + escapeHtml(error.message) + '</small></div>';
-      }
+async function loadPosters(initData) {
+  let cacheVarMi = false;
+
+  // 1. Önce kayıtlı afişleri yükle
+  try {
+    const cached = JSON.parse(localStorage.getItem(AFIS_CACHE_KEY) || 'null');
+
+    if (
+      Array.isArray(cached) &&
+      cached.length > 0 &&
+      cached.every(group =>
+        group &&
+        typeof group.date === 'string' &&
+        Array.isArray(group.items)
+      )
+    ) {
+      allPosters = cached;
+      cacheVarMi = true;
+      applySearch();
     }
+  } catch (error) {
+    console.warn('Afiş önbelleği okunamadı:', error);
+  }
+
+  // 2. Arka planda güncel afişleri API'den al
+  try {
+    const response = await fetch(
+      `${API_URL}?func=${encodeURIComponent(API_FUNCTION)}&initData=${encodeURIComponent(initData)}`,
+      { method: 'GET', cache: 'no-store' }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Sunucu yanıtı: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error(
+        data && data.message
+          ? data.message
+          : 'Telegram doğrulaması başarısız veya API yanıtı hatalı.'
+      );
+    }
+
+    const rows = data.slice(1);
+    const yeniAfisler = makeGroups(rows);
+
+    allPosters = yeniAfisler;
+
+    // 3. Yeni verileri telefon hafızasına kaydet
+    try {
+      localStorage.setItem(AFIS_CACHE_KEY, JSON.stringify(allPosters));
+    } catch (error) {
+      console.warn('Afiş önbelleği kaydedilemedi:', error);
+    }
+
+    if (!allPosters.length) {
+      posterCount.textContent = '0';
+      grid.innerHTML =
+        '<div class="state"><strong>Afiş bulunamadı</strong>Görüntülenecek geçerli kayıt gelmedi.</div>';
+      return;
+    }
+
+    // Güncel afişleri ekrana yansıt
+    applySearch();
+
+  } catch (error) {
+    console.error('Afiş yükleme hatası:', error);
+
+    // Önbellekte afiş varsa eski afişleri göstermeye devam et
+    if (cacheVarMi) {
+      console.warn('Güncel veriler alınamadı. Kayıtlı afişler gösteriliyor.');
+      return;
+    }
+
+    posterCount.textContent = '—';
+    grid.innerHTML =
+      '<div class="state"><strong>Afişler yüklenemedi</strong>Bağlantı veya API yanıtı kontrol edilemedi. Sayfayı yenileyip tekrar deneyin.<br><small style="display:block;margin-top:8px">' +
+      escapeHtml(error.message) +
+      '</small></div>';
+  }
+}
 
     searchInput.addEventListener('input', () => {
   clearTimeout(searchTimer);
