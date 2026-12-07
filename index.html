@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.3.1";
+const KISAKOD_SURUM = "1.3.2";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -716,7 +716,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.3.1</span>
+    <span class="app-version">v.1.3.2</span>
   </div>
 
   <div class="search-row">
@@ -1133,7 +1133,7 @@ const PRODUCT_NAMES_KEY = "kisakod_product_names_v1";
 
 let tumUrunAdlari = [];
 
-const productSuggestions = document.getElementById("productSuggestions");
+
 
 // Türkçe karakter uyumlu arama
 function urunAdiNormalize(metin) {
@@ -1190,6 +1190,8 @@ async function urunAdlariniYukle() {
 
 // Önerileri göster
 function urunOnerileriniGoster() {
+  const productSuggestions = document.getElementById("productSuggestions");
+if (!productSuggestions || !searchInput) return;
   const aranan = urunAdiNormalize(searchInput.value.trim());
 
   productSuggestions.innerHTML = "";
@@ -1889,7 +1891,7 @@ const url =
     status.textContent = "Ürün aramaya hazır.";
 window.kisakodTelegramInitData = initData;
 window.kisakodTelegramDogrulandi = true;
-    urunAdlariniYukle();
+    await urunAdlariniYukle();
 
   } catch (err) {
     console.error("Açılış doğrulama hatası:", err);
