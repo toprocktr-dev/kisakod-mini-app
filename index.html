@@ -906,7 +906,8 @@ const API_URL =
 
 const searchInput =
   document.getElementById("searchInput");
-
+const productSuggestions =
+  document.getElementById("productSuggestions");
 const searchButton =
   document.getElementById("searchButton");
 
@@ -1190,7 +1191,7 @@ async function urunAdlariniYukle() {
 
 // Önerileri göster
 function urunOnerileriniGoster() {
-  const productSuggestions = document.getElementById("productSuggestions");
+ 
 if (!productSuggestions || !searchInput) return;
   const aranan = urunAdiNormalize(searchInput.value.trim());
 
