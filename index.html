@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.3.2";
+const KISAKOD_SURUM = "1.3.3";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -716,7 +716,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.3.2</span>
+    <span class="app-version">v.1.3.3</span>
   </div>
 
   <div class="search-row">
@@ -1123,9 +1123,6 @@ async function getTelegramInitData() {
 
 
 
-/*************************************************
- * NORMAL ÜRÜN ARAMA
- *************************************************/
 // =====================================
 // ÜRÜN ADLARI - YEREL ÖNBELLEK
 // =====================================
@@ -1133,8 +1130,6 @@ async function getTelegramInitData() {
 const PRODUCT_NAMES_KEY = "kisakod_product_names_v1";
 
 let tumUrunAdlari = [];
-
-
 
 // Türkçe karakter uyumlu arama
 function urunAdiNormalize(metin) {
@@ -1145,22 +1140,23 @@ function urunAdiNormalize(metin) {
     .replace(/ı/g, "i");
 }
 
-// Cihazdaki kayıtlı ürün adlarını oku
+// Önbellekten ürün adlarını oku
 function urunAdlariOnbellektenOku() {
   try {
     const kayit = JSON.parse(
       localStorage.getItem(PRODUCT_NAMES_KEY) || "[]"
     );
 
-    if (Array.isArray(kayit)) {
-      tumUrunAdlari = kayit;
-    }
+    tumUrunAdlari = Array.isArray(kayit)
+      ? kayit.filter(ad => typeof ad === "string")
+      : [];
+
   } catch (e) {
-    console.warn("Ürün adları okunamadı:", e);
+    tumUrunAdlari = [];
   }
 }
 
-// Ürün adlarını API'den indir ve kaydet
+// API üzerinden ürün adlarını yükle
 async function urunAdlariniYukle() {
   try {
     const url = API_URL + "?func=READ_PRODUCT_NAMES";
@@ -1169,57 +1165,75 @@ async function urunAdlariniYukle() {
       cache: "no-store"
     });
 
-    if (!response.ok) throw new Error("API bağlantı hatası");
+    if (!response.ok) {
+      throw new Error("Ürün adları alınamadı.");
+    }
 
     const data = await response.json();
 
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      throw new Error("API ürün listesi dizi formatında değil.");
+    }
 
-    tumUrunAdlari = data;
+    tumUrunAdlari = data.filter(
+      ad => typeof ad === "string" && ad.trim() !== ""
+    );
 
     localStorage.setItem(
       PRODUCT_NAMES_KEY,
-      JSON.stringify(data)
+      JSON.stringify(tumUrunAdlari)
     );
 
-    console.log("Ürün adları güncellendi:", data.length);
+    console.log("Ürün öneri listesi:", tumUrunAdlari.length);
 
   } catch (e) {
-    console.warn("Ürün adları güncellenemedi:", e);
+    console.warn("Ürün adları yüklenemedi:", e);
   }
 }
 
-// Önerileri göster
+// Ürün önerilerini göster
 function urunOnerileriniGoster() {
- 
-if (!productSuggestions || !searchInput) return;
-  const aranan = urunAdiNormalize(searchInput.value.trim());
+
+  if (!productSuggestions || !searchInput) return;
+
+  const aranan = urunAdiNormalize(
+    searchInput.value.trim()
+  );
 
   productSuggestions.innerHTML = "";
 
-  if (aranan.length < 3) {
+  if (aranan.length < 3 || tumUrunAdlari.length === 0) {
     productSuggestions.style.display = "none";
     return;
   }
 
   const bulunanlar = tumUrunAdlari
-    .filter(ad => urunAdiNormalize(ad).includes(aranan))
+    .filter(ad =>
+      urunAdiNormalize(ad).includes(aranan)
+    )
     .slice(0, 10);
 
-  if (!bulunanlar.length) {
+  if (bulunanlar.length === 0) {
     productSuggestions.style.display = "none";
     return;
   }
 
   bulunanlar.forEach(function(ad) {
+
     const item = document.createElement("div");
+
     item.className = "product-suggestion-item";
     item.textContent = ad;
 
     item.addEventListener("click", function() {
+
       searchInput.value = ad;
+
       productSuggestions.style.display = "none";
-      document.getElementById("recentSearches").style.display = "none";
+
+      const recent = document.getElementById("recentSearches");
+      if (recent) recent.style.display = "none";
+
       searchProducts(true);
     });
 
@@ -1229,13 +1243,29 @@ if (!productSuggestions || !searchInput) return;
   productSuggestions.style.display = "block";
 }
 
-// Sayfa açılır açılmaz önbelleği kullan
+// Sayfa açılırken önce önbelleği oku
 urunAdlariOnbellektenOku();
 
-// Yazarken yerel listeden öneri getir
+// Yazarken önerileri göster
 searchInput.addEventListener("input", function() {
-  document.getElementById("recentSearches").style.display = "none";
+
+  const recent = document.getElementById("recentSearches");
+
+  if (recent) recent.style.display = "none";
+
   urunOnerileriniGoster();
+});
+
+// Dışarı tıklanınca önerileri kapat
+document.addEventListener("click", function(e) {
+
+  if (
+    !e.target.closest("#searchInput") &&
+    !e.target.closest("#productSuggestions")
+  ) {
+    productSuggestions.style.display = "none";
+  }
+
 });
 
 // Dışarı dokununca önerileri kapat
