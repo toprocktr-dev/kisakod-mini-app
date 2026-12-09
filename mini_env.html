@@ -117,7 +117,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.6.1</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.1</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -459,13 +459,20 @@ async function scanMiniLoop(){
   try{
    const results=await barcodeDetector.detect(scannerVideo);
    if(results && results.length){
-    const raw=String(results[0].rawValue||"").trim();
+    const result=results[0];
+    const raw=String(result.rawValue||"").trim();
     if(raw){
-     // Okunan barkod veya QR kodunu arama metin kutusuna yaz.
-     document.getElementById("codeInput").value=raw;
+     // QR içeriği "1644237-599,00" biçimindeyse yalnızca
+     // ilk tireden önceki ürün kodunu kullan. Normal barkod aynen kalır.
+     const scannedValue = result.format === "qr_code"
+       ? raw.split(/[-–—]/, 1)[0].trim()
+       : raw;
+
+     // Okunan kodu arama metin kutusuna yaz.
+     document.getElementById("codeInput").value=scannedValue;
      stopMiniScanner();
-     // Aynı kodla otomatik ürün aramasını başlat.
-     searchProduct(raw);
+     // Düzenlenmiş ürün koduyla otomatik arama başlat.
+     searchProduct(scannedValue);
      return;
     }
    }
