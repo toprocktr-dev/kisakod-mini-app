@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#14283a">
 <title>Mini Env</title>
-<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
 <style>
 :root{--navy:#14283a;--navy2:#0d1e2d;--bg:#f1f3f6;--green:#56a33d;--red:#df2028;--yellow:#e5d900;--gray:#8d969f;--text:#101820}
 *{box-sizing:border-box}
@@ -374,57 +373,141 @@ function confirmDelete(){
  if(!deletingId)return;
  records=records.filter(r=>r.id!==deletingId);saveRecords();renderCards();closeDelete();setStatus("Envanter kartı silindi.","ok");
 }
-// Kamera okuyucu: KısaKod index.html içindeki Quagga2 yöntemiyle aynı.
-let scannerInitialized=false,scannerOpen=false,scannerDetected=false,torchEnabled=false;
-function scannerDetectedHandler(result){
- if(!result || !result.codeResult || scannerDetected) return;
- const raw=String(result.codeResult.code||"").trim();
- if(!raw) return;
- scannerDetected=true;
- stopMiniScanner();
- // Okunan barkod metin kutusuna yazılmaz; arama otomatik başlatılır.
- searchProduct(raw);
-}
-function startMiniScanner(){
+// Kamera okuyucu: KISAKOD.TXT.html dosyasındaki BarcodeDetector yöntemi.
+let scannerStream=null;
+let scannerRunning=false;
+let scannerBusy=false;
+let torchEnabled=false;
+let barcodeDetector=null;
+let scannerVideo=null;
+
+async function startMiniScanner(){
  const overlay=document.getElementById("scannerOverlay");
  const viewport=document.getElementById("scannerViewport");
- if(!window.isSecureContext){setStatus("Kamera için sayfanın HTTPS bağlantısıyla açılması gerekiyor.","error");return;}
- if(!window.Quagga){setStatus("Barkod okuyucu yüklenemedi. Sayfayı yenileyin.","error");return;}
- scannerOpen=true;scannerDetected=false;scannerInitialized=false;torchEnabled=false;
- overlay.classList.add("show");viewport.innerHTML="";
- Quagga.offDetected(scannerDetectedHandler);
- Quagga.onDetected(scannerDetectedHandler);
- Quagga.init({
-  inputStream:{type:"LiveStream",target:viewport,constraints:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}},
-  locator:{halfSample:true,patchSize:"medium"},
-  decoder:{readers:["ean_reader","ean_8_reader","upc_reader","code_128_reader","code_39_reader","i2of5_reader"]},
-  locate:true
- },function(err){
-  if(err){console.error("Quagga kamera hatası:",err);setStatus("Kamera açılamadı. Kamera iznini kontrol edin.","error");stopMiniScanner();return;}
-  scannerInitialized=true;
-  if(!scannerOpen){stopMiniScanner();return;}
-  Quagga.start();
- });
-}
-function stopMiniScanner(){
- scannerOpen=false;
- if(window.Quagga){
-  Quagga.offDetected(scannerDetectedHandler);
-  if(torchEnabled && Quagga.CameraAccess && Quagga.CameraAccess.disableTorch){Quagga.CameraAccess.disableTorch().catch(()=>{});}
-  if(scannerInitialized){try{Quagga.stop();}catch(e){}}
+
+ if(!window.isSecureContext){
+  setStatus("Kamera için sayfanın HTTPS bağlantısıyla açılması gerekiyor.","error");
+  return;
  }
- scannerInitialized=false;torchEnabled=false;
+ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  setStatus("Bu tarayıcı kamera erişimini desteklemiyor.","error");
+  return;
+ }
+ if(!("BarcodeDetector" in window)){
+  setStatus("Bu tarayıcı yerleşik barkod ve QR okuyucuyu desteklemiyor. Özellikle iPhone/Safari'de destek durumu sınırlı olabilir.","error");
+  return;
+ }
+
+ try{
+  const formats=[
+   "ean_13","ean_8","upc_a","upc_e",
+   "code_128","code_39","itf","codabar","qr_code"
+  ];
+  let supported=formats;
+  if(typeof BarcodeDetector.getSupportedFormats==="function"){
+   const available=await BarcodeDetector.getSupportedFormats();
+   supported=formats.filter(format=>available.includes(format));
+  }
+  if(!supported.length){
+   setStatus("Bu cihazda desteklenen barkod veya QR formatı bulunamadı.","error");
+   return;
+  }
+  barcodeDetector=new BarcodeDetector({formats:supported});
+
+  scannerStream=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:{ideal:"environment"},
+    width:{ideal:1280},
+    height:{ideal:720}
+   },
+   audio:false
+  });
+
+  viewport.innerHTML="";
+  scannerVideo=document.createElement("video");
+  scannerVideo.autoplay=true;
+  scannerVideo.muted=true;
+  scannerVideo.playsInline=true;
+  scannerVideo.setAttribute("playsinline","");
+  scannerVideo.style.cssText="width:100%;height:100%;object-fit:cover;";
+  viewport.appendChild(scannerVideo);
+  scannerVideo.srcObject=scannerStream;
+
+  overlay.classList.add("show");
+  scannerRunning=true;
+  scannerBusy=false;
+  torchEnabled=false;
+  document.getElementById("scannerTorch").textContent="⚡ Flaş Aç";
+  await scannerVideo.play();
+  scanMiniLoop();
+ }catch(err){
+  console.error("Kamera başlatma hatası:",err);
+  let message="Kamera açılamadı. Kamera iznini ve tarayıcı ayarlarını kontrol edin.";
+  if(err.name==="NotAllowedError") message="Kamera izni reddedildi. Tarayıcı ayarlarından bu siteye kamera izni verin.";
+  else if(err.name==="NotFoundError") message="Kullanılabilir kamera bulunamadı.";
+  else if(err.name==="NotReadableError") message="Kamera başka bir uygulama tarafından kullanılıyor olabilir.";
+  setStatus(message,"error");
+  stopMiniScanner();
+ }
+}
+
+async function scanMiniLoop(){
+ if(!scannerRunning || !scannerVideo || !barcodeDetector) return;
+
+ if(!scannerBusy && scannerVideo.readyState>=2){
+  scannerBusy=true;
+  try{
+   const results=await barcodeDetector.detect(scannerVideo);
+   if(results && results.length){
+    const raw=String(results[0].rawValue||"").trim();
+    if(raw){
+     stopMiniScanner();
+     // Okunan barkod veya QR doğrudan ürün aramasına gönderilir.
+     searchProduct(raw);
+     return;
+    }
+   }
+  }catch(err){
+   console.log("Tarama hatası:",err);
+  }finally{
+   scannerBusy=false;
+  }
+ }
+ if(scannerRunning) requestAnimationFrame(scanMiniLoop);
+}
+
+function stopMiniScanner(){
+ scannerRunning=false;
+ scannerBusy=false;
+ torchEnabled=false;
+ if(scannerStream){
+  scannerStream.getTracks().forEach(track=>track.stop());
+  scannerStream=null;
+ }
+ scannerVideo=null;
+ barcodeDetector=null;
  document.getElementById("scannerTorch").textContent="⚡ Flaş Aç";
  document.getElementById("scannerViewport").innerHTML="";
  document.getElementById("scannerOverlay").classList.remove("show");
 }
+
 async function toggleMiniTorch(){
- if(!scannerInitialized || !window.Quagga || !Quagga.CameraAccess)return;
+ if(!scannerStream) return;
+ const track=scannerStream.getVideoTracks()[0];
+ if(!track) return;
  try{
-  if(!torchEnabled){await Quagga.CameraAccess.enableTorch();torchEnabled=true;}
-  else{await Quagga.CameraAccess.disableTorch();torchEnabled=false;}
+  const capabilities=track.getCapabilities ? track.getCapabilities() : {};
+  if(!capabilities.torch){
+   setStatus("Bu cihazda flaş kontrolü desteklenmiyor.","error");
+   return;
+  }
+  torchEnabled=!torchEnabled;
+  await track.applyConstraints({advanced:[{torch:torchEnabled}]});
   document.getElementById("scannerTorch").textContent=torchEnabled?"⚡ Flaş Kapat":"⚡ Flaş Aç";
- }catch(err){console.error("Flaş hatası:",err);setStatus("Bu cihazda flaş kontrolü desteklenmiyor.","error");}
+ }catch(err){
+  console.error("Flaş hatası:",err);
+  setStatus("Flaş kontrolü desteklenmiyor.","error");
+ }
 }
 document.getElementById("cameraBtn").addEventListener("click",startMiniScanner);
 document.getElementById("scannerClose").addEventListener("click",stopMiniScanner);
