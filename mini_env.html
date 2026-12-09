@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#14283a">
+<title>Mini Env</title>
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+<style>
+:root{--navy:#14283a;--navy2:#0d1e2d;--bg:#f1f3f6;--green:#56a33d;--red:#df2028;--yellow:#e5d900;--gray:#8d969f;--text:#101820}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--text);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{background:linear-gradient(145deg,#193247,#102437);color:#fff;padding:10px 9px 12px;flex:0 0 auto;position:relative;z-index:5}
+.header-inner{max-width:900px;margin:auto}
+.brand-row{height:42px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.menu{width:42px;height:40px;border:1px solid #708294;border-radius:9px;background:#ffffff0b;color:#fff;font-size:23px;line-height:1}
+.brand{display:flex;align-items:baseline;gap:7px;font-weight:800;font-size:23px;letter-spacing:-.5px}
+.version{font-size:9px;color:#b7c4d0;font-weight:400;letter-spacing:0}
+.search-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 48px;gap:8px}
+.search-row input{height:44px;min-width:0;border:1px solid #d4dbe2;border-radius:11px;background:#fff;padding:0 13px;font-size:16px;color:#17212b;outline:none}
+.search-row input:disabled{background:#e7ebef;color:#77818b}
+.search-row button{border:0;border-radius:11px;background:#080b10;color:white;font-weight:800;font-size:15px}
+.search-row #cameraBtn{background:#e6ebf0;color:#17212b;font-size:21px}
+#status{min-height:15px;margin:6px 2px 0;font-size:11px;color:#cbd7e1}
+#status.error{color:#ffb3b3}#status.ok{color:#9bf0c5}
+main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cards{display:flex;flex-direction:column;gap:8px}
+.card{position:relative;border:2px solid #153b45;border-radius:16px;background:#f5f6f7;padding:7px 8px 5px;box-shadow:0 1px 3px #14283a12;overflow:hidden}
+.card-title{font-size:12px;font-weight:800;line-height:1.2;margin:0 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.values{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;align-items:end}
+.value-cell{min-width:0}
+.value-cell label{display:block;font-size:8px;font-weight:800;line-height:1.1;margin:0 0 2px 2px;white-space:nowrap}
+.value-box{height:27px;border:2px solid var(--green);border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 5px;font-size:13px;line-height:1;min-width:0;overflow:hidden;white-space:nowrap}
+.value-box.empty{height:27px;min-height:27px;padding:0 5px;border:2px solid var(--gray);border-style:solid;border-radius:6px;background:#fff;color:#65707a;font-size:13px}
+.value-box.negative{border-color:var(--red)}
+.value-box.positive{border-color:var(--yellow)}
+.value-box.zero{border-color:var(--green)}
+.card-bottom{position:static;display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px;min-height:18px;width:100%}
+.card-date{font-size:8px;color:#27313a;font-weight:700;white-space:nowrap}
+.card-actions{display:flex;gap:4px;margin-left:3px}
+.card-actions button{border:0;border-radius:4px;padding:4px 6px;font-size:8px;font-weight:800;line-height:1}
+.edit-btn{background:#dce8f4;color:#23415a}.delete-btn{background:#f2dfe2;color:#8d3541}
+.empty{background:#fff;border:1px dashed #bbc5cf;border-radius:12px;text-align:center;padding:25px 12px;color:#697582;font-size:13px}
+.overlay{position:fixed;inset:0;background:#07111dcc;z-index:20;display:none;align-items:center;justify-content:center;padding:12px}
+.overlay.show{display:flex}
+.dialog{width:min(520px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 18px 55px #0007}
+.dialog-head{background:var(--navy);color:white;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dialog-head h2{font-size:16px;margin:0}
+.close{border:0;background:#ffffff20;color:#fff;border-radius:7px;padding:6px 10px;font-size:18px}
+.product{padding:12px 15px;background:#eef2f5;border-bottom:1px solid #d7dee5}
+.product-code{font-size:16px;font-weight:800}.product-name{font-size:14px;margin-top:4px}
+.form-area{padding:13px 14px}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.field label{display:block;font-size:10px;font-weight:800;margin:0 0 3px 2px}
+.field input{width:100%;height:42px;border:2px solid var(--green);border-radius:6px;padding:0 7px;font-size:16px;min-width:0;background:#fff;color:#17212b}
+.field input.blank{border-color:var(--gray)}
+.field input[readonly]{background:#f0f3f6}
+.field input:focus{outline:2px solid #9db8d0;outline-offset:1px}
+.date-line{font-size:10px;text-align:right;color:#48525d;margin-top:9px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px}
+.dialog-actions button{border:0;border-radius:7px;padding:11px 17px;font-weight:800;font-size:12px}
+.cancel{background:#e7ebef;color:#263746}.save{background:#176b4b;color:#fff}.confirm-delete{background:#a63846;color:#fff}
+.loading-dialog{width:min(340px,100%);padding:23px 20px;text-align:center}
+.spinner{width:34px;height:34px;border:4px solid #dce4eb;border-top-color:#1c526d;border-radius:50%;margin:0 auto 13px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-title{font-size:16px;font-weight:800;color:#182b3d}
+.loading-text{font-size:12px;color:#667483;margin-top:7px;line-height:1.45}
+.progress{height:6px;background:#e8edf1;border-radius:9px;overflow:hidden;margin-top:15px}
+.progress span{display:block;height:100%;width:25%;background:#1b657f;transition:width .2s}
+.menu-note{position:fixed;top:58px;left:10px;background:#fff;color:#203244;padding:10px 13px;border-radius:8px;box-shadow:0 5px 20px #0003;font-size:12px;z-index:5;display:none}
+
+/* Sol tarafta mevcut hamburger, sağ tarafta kompakt üç nokta overflow menüsü */
+.brand-row{justify-content:flex-start;gap:10px}
+.menu{order:0;flex:0 0 40px;width:40px;height:38px;font-size:20px;cursor:pointer}
+.brand{flex:1;min-width:0}
+.overflow-btn{flex:0 0 36px;width:36px;height:36px;border:1px solid #708294;border-radius:9px;background:#ffffff0b;color:#fff;font-size:27px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 0 5px}
+.drawer-backdrop{position:fixed;inset:0;background:transparent;z-index:29;display:none}
+.drawer-backdrop.show{display:block}
+.side-drawer{position:fixed;top:58px;right:10px;bottom:auto;width:190px;background:#fff;z-index:30;box-shadow:0 7px 24px #0003;border:1px solid #dce2e8;border-radius:11px;padding:6px;opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .15s ease,transform .15s ease,visibility .15s}
+.side-drawer.show{opacity:1;visibility:visible;transform:translateY(0)}
+.drawer-action{display:block;width:100%;min-height:38px;text-align:left;border:0;background:#fff;color:#203244;border-radius:7px;padding:9px 10px;margin:0;font-size:13px;font-weight:700;white-space:nowrap}
+.drawer-action+ .drawer-action{border-top:1px solid #edf0f3;border-radius:0 0 7px 7px}
+.drawer-action:active{background:#e9eff4}
+.table-dialog{width:min(650px,100%);max-height:90dvh;display:flex;flex-direction:column;overflow:hidden}
+.table-dialog .dialog-head{flex:0 0 auto}
+.movement-table-wrap{overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 14px}
+.movement-table{width:100%;border-collapse:collapse;min-width:440px;font-size:12px}
+.movement-table th{position:sticky;top:0;background:#e20b13;color:#fff;padding:9px 7px;text-align:left;border:1px solid #252525}
+.movement-table td{padding:7px;border:1px solid #333;background:#fff;line-height:1.25}
+.movement-table td:first-child,.movement-table td:nth-child(2){text-align:center;font-weight:800;white-space:nowrap}
+.movement-table td:first-child{width:62px}
+.movement-table td:nth-child(2){width:92px}
+.movement-title{background:#e7e7e7;color:#111;text-align:center;font-weight:900;padding:12px;font-size:16px;border:1px solid #333}
+.delete-all-message{padding:18px 16px;color:#263746;font-size:14px;line-height:1.5}
+.delete-all-actions{display:flex;justify-content:flex-end;gap:9px;padding:0 15px 16px}
+.delete-all-actions button{border:0;border-radius:8px;padding:11px 20px;font-weight:800;font-size:13px}
+.delete-all-no{background:#e7ebef;color:#263746}.delete-all-yes{background:#b52d3a;color:#fff}
+/* Kamera ile QR ve barkod okuyucu */
+.scanner-overlay{display:none;position:fixed;inset:0;z-index:1200;background:#000}
+.scanner-overlay.show{display:block}
+.scanner-overlay video{width:100%;height:100%;object-fit:cover}
+.scanner-close,.scanner-torch{position:absolute;z-index:2;top:18px;border:0;border-radius:24px;padding:12px 16px;font-weight:800}
+.scanner-close{right:14px;background:#fff;color:#111;font-size:20px}
+.scanner-torch{left:14px;background:rgba(255,255,255,.92);color:#111;font-size:13px}
+.scanner-guide{position:absolute;left:9%;right:9%;top:50%;height:2px;background:#ef3340;box-shadow:0 0 8px #ef3340;pointer-events:none}
+.scanner-hint{position:absolute;left:20px;right:20px;bottom:35px;color:#fff;text-align:center;font-size:14px;text-shadow:0 1px 4px #000}
+@media(max-width:420px){.table-dialog{max-height:88dvh}.movement-table{font-size:11px}.movement-title{font-size:14px}}
+@media(min-width:650px){
+ header{padding:14px 18px 15px}.brand{font-size:26px}.search-row{grid-template-columns:minmax(0,1fr) 90px}
+ main{padding:10px 14px 40px}.cards{gap:10px}.card{padding:9px 12px 6px}.card-title{font-size:14px}.value-box{height:32px;font-size:15px}.value-box.empty{height:32px;min-height:32px;font-size:15px;padding:0 5px}.value-cell label{font-size:10px}.card-date{font-size:10px}.card-actions button{font-size:9px;padding:5px 8px}
+}
+@media(max-width:360px){.brand{font-size:21px}.values{gap:3px}.value-box{font-size:12px;padding:0 3px}.value-box.empty{height:27px;min-height:27px;font-size:12px;padding:0 3px}.value-cell label{font-size:7px}.card{padding-left:6px;padding-right:6px}.card-bottom{gap:4px}.card-date{font-size:8px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="header-inner">
+  <div class="brand-row">
+   <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
+   <div class="brand">Mini Env <span class="version">v.1.5.1</span></div>
+   <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
+  </div>
+  <div class="search-row">
+   <input id="codeInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ürün kodu veya barkod yazın" disabled>
+   <button id="searchBtn" type="button" disabled>Ara</button>
+   <button id="cameraBtn" type="button" aria-label="QR veya barkod okut" title="QR / Barkod okut" disabled>📷</button>
+  </div>
+  <div id="status">Ürün listesi hazırlanıyor...</div>
+ </div>
+</header>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="side-drawer" id="sideDrawer" aria-hidden="true" aria-label="Overflow menü">
+ <button class="drawer-action" id="movementBtn" type="button">Hareket kodları</button>
+ <button class="drawer-action" id="deleteAllBtn" type="button">Tüm tabloyu sil</button>
+</aside>
+<main><section class="cards" id="cards"><div class="empty">Ürün listesi yükleniyor...</div></section></main>
+
+<!-- Uygulama açılışında ürünleri indiren notifier -->
+<div class="overlay show" id="loadingOverlay" aria-modal="true" role="dialog">
+ <div class="dialog loading-dialog">
+  <div class="spinner" id="loadingSpinner"></div>
+  <div class="loading-title" id="loadingTitle">Ürünler yükleniyor</div>
+  <div class="loading-text" id="loadingText">Ürün aramaya hazırlanıyor. Lütfen bekleyin.</div>
+  <div class="progress"><span id="progressBar"></span></div>
+ </div>
+</div>
+
+<!-- Ürün ekleme / düzenleme notifier -->
+<div class="overlay" id="entryOverlay" role="dialog" aria-modal="true">
+ <section class="dialog">
+  <div class="dialog-head"><h2 id="dialogTitle">Envanter Girişi</h2><button class="close" id="closeBtn" type="button">✕</button></div>
+  <div class="product"><div class="product-code" id="productCode"></div><div class="product-name" id="productName"></div></div>
+  <div class="form-area">
+   <div class="form-grid">
+    <div class="field"><label for="env">SAYIM</label><input id="env" type="number" step="any" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><label for="incoming">GELEN</label><input id="incoming" type="number" step="any" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><label for="sold">SATAN</label><input id="sold" type="number" step="any" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><label for="expected">OLM.GERK.</label><input id="expected" type="text" readonly value="0"></div>
+    <div class="field"><label for="actual">OLAN</label><input id="actual" type="number" step="any" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><label for="difference">FARK</label><input id="difference" type="text" readonly value="0"></div>
+   </div>
+   <div class="date-line">Giriş zamanı: <strong id="entryDate"></strong></div>
+  </div>
+  <div class="dialog-actions"><button class="cancel" id="cancelBtn" type="button">VAZGEÇ</button><button class="save" id="saveBtn" type="button">KAYDET</button></div>
+ </section>
+</div>
+
+<!-- Silme işlemi için uygulama içi onay notifier -->
+<div class="overlay" id="deleteOverlay" role="dialog" aria-modal="true">
+ <section class="dialog">
+  <div class="dialog-head"><h2>Kaydı sil</h2><button class="close" id="deleteClose" type="button">✕</button></div>
+  <div class="form-area" style="font-size:14px">Bu envanter kartını silmek istediğinize emin misiniz?</div>
+  <div class="dialog-actions"><button class="cancel" id="deleteCancel" type="button">VAZGEÇ</button><button class="confirm-delete" id="deleteConfirm" type="button">SİL</button></div>
+ </section>
+</div>
+
+<!-- Hareket kodları tablosu -->
+<div class="overlay" id="movementOverlay" role="dialog" aria-modal="true" aria-labelledby="movementHeading">
+ <section class="dialog table-dialog">
+  <div class="dialog-head"><h2 id="movementHeading">BİM · HAREKET TÜRÜ KODLARI</h2><button class="close" id="movementClose" type="button" aria-label="Kapat">✕</button></div>
+  <div class="movement-table-wrap">
+   <div class="movement-title">HAREKET TÜRÜ KODLARI</div>
+   <table class="movement-table">
+    <thead><tr><th>SIRA NO</th><th>İŞLEM TÜRÜ</th><th>AÇIKLAMA</th></tr></thead>
+    <tbody>
+     <tr><td>1</td><td>101</td><td>DEPODAN MAĞAZAYA GELEN</td></tr>
+     <tr><td>2</td><td>102</td><td>DEPODAN MAĞAZAYA GELEN MAL TERS KAYDI</td></tr>
+     <tr><td>3</td><td>161</td><td>FİRMAYA DİREK İADE ÜRÜN İADESİ</td></tr>
+     <tr><td>4</td><td>162</td><td>FİRMAYA DİREK İADE ÜRÜN İADESİ TERS KAYDI</td></tr>
+     <tr><td>5</td><td>251</td><td>SATIŞ</td></tr>
+     <tr><td>6</td><td>252</td><td>SATIŞ TERS KAYIT</td></tr>
+     <tr><td>7</td><td>301</td><td>TRANSFER</td></tr>
+     <tr><td>8</td><td>302</td><td>TRANSFER TERS KAYDI</td></tr>
+     <tr><td>9</td><td>305</td><td>EK İRSALİYE</td></tr>
+     <tr><td>10</td><td>306</td><td>EK İRSALİYE TERS KAYDI</td></tr>
+     <tr><td>11</td><td>701</td><td>DEPO ENVANTER EKSİK KAYDI</td></tr>
+     <tr><td>12</td><td>702</td><td>DEPO ENVANTER FAZLA KAYDI</td></tr>
+     <tr><td>13</td><td>701</td><td>DEPOYA İADE</td></tr>
+     <tr><td>14</td><td>902</td><td>DEPOYA İADE TERS KAYDI</td></tr>
+     <tr><td>15</td><td>903</td><td>MAĞAZA EFT KAYIT</td></tr>
+     <tr><td>16</td><td>904</td><td>MAĞAZA EFT TERS KAYDI</td></tr>
+     <tr><td>17</td><td>905</td><td>DİREK TESLİMAT</td></tr>
+     <tr><td>18</td><td>906</td><td>DİREK TESLİMAT TERS KAYDI</td></tr>
+     <tr><td>19</td><td>913</td><td>DİREK ÜRÜN GİRİŞİ</td></tr>
+     <tr><td>20</td><td>914</td><td>DİREK ÜRÜN GİRİŞİ TERS KAYDI</td></tr>
+     <tr><td>21</td><td>951</td><td>MÜŞTERİ İADESİ TERS KAYDI</td></tr>
+     <tr><td>22</td><td>952</td><td>MÜŞTERİ İADESİ</td></tr>
+     <tr><td>23</td><td>991</td><td>MAĞAZA SAYIM FAZLASI</td></tr>
+     <tr><td>24</td><td>992</td><td>MAĞAZA SAYIM EKSİĞİ</td></tr>
+     <tr><td>25</td><td>319</td><td>KARMA KOLİ</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </section>
+</div>
+
+<!-- Tüm envanter kartlarını silme onayı -->
+<div class="overlay" id="deleteAllOverlay" role="dialog" aria-modal="true" aria-labelledby="deleteAllHeading">
+ <section class="dialog">
+  <div class="dialog-head"><h2 id="deleteAllHeading">Tüm tabloyu sil</h2><button class="close" id="deleteAllClose" type="button" aria-label="Kapat">✕</button></div>
+  <div class="delete-all-message">Tüm envanter kayıtlarını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</div>
+  <div class="delete-all-actions"><button class="delete-all-no" id="deleteAllNo" type="button">HAYIR</button><button class="delete-all-yes" id="deleteAllYes" type="button">EVET</button></div>
+ </section>
+</div>
+
+<!-- QR / Barkod kamera ekranı -->
+<div class="scanner-overlay" id="scannerOverlay">
+ <div id="scannerViewport"></div>
+ <div class="scanner-guide"></div>
+ <button class="scanner-torch" id="scannerTorch" type="button">⚡ Flaş Aç</button>
+ <button class="scanner-close" id="scannerClose" type="button" aria-label="Kamerayı kapat">✕</button>
+ <div class="scanner-hint">Ürün QR kodunu veya barkodunu kamera alanına gösterin.</div>
+</div>
+<script>
+const API_URL="https://script.google.com/macros/s/AKfycby45vJQ-vK8zvIkmiX1nuIQf9SY3me6hJNwVxlsFT0x_si2HpOjwvHRuSuSZSZfMTmK/exec";
+const RECORDS_KEY="mini_env_cards_v2";
+let productRows=[];
+let selectedProduct=null;
+let editingId=null;
+let deletingId=null;
+let records=readRecords();
+
+function readRecords(){
+ try{const data=JSON.parse(localStorage.getItem(RECORDS_KEY)||"[]");return Array.isArray(data)?data:[];}
+ catch(e){return [];}
+}
+function saveRecords(){localStorage.setItem(RECORDS_KEY,JSON.stringify(records));}
+function normalizeCode(v){return String(v??"").trim().replace(/\.0$/,"");}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function num(v){if(v===null||v===undefined||v==="")return 0;const n=Number(String(v).replace(",","."));return Number.isFinite(n)?n:0;}
+function fmt(v){return Number(v||0).toLocaleString("tr-TR",{maximumFractionDigits:3});}
+function nowISO(){return new Date().toISOString();}
+function dateText(v){const d=new Date(v);if(Number.isNaN(d.getTime()))return "";return new Intl.DateTimeFormat("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(d);}
+function setStatus(msg,type=""){const el=document.getElementById("status");el.textContent=msg;el.className=type;}
+function loading(title,msg,percent){document.getElementById("loadingTitle").textContent=title;document.getElementById("loadingText").textContent=msg;document.getElementById("progressBar").style.width=percent+"%";}
+async function initialize(){
+  const input=document.getElementById("codeInput");
+  const button=document.getElementById("searchBtn");
+  // Artık uygulama açılırken ürün listesi indirilmiyor.
+  productRows=[];
+  input.disabled=false;
+  button.disabled=false;
+  document.getElementById("cameraBtn").disabled=false;
+  input.focus();
+  loading("Ürün aramaya hazır","Ürün kodu veya barkod girip Ara düğmesine basın.",100);
+  setStatus("Hazır. Ürün kodu veya barkod girerek arama yapabilirsiniz.","ok");
+  setTimeout(()=>document.getElementById("loadingOverlay").classList.remove("show"),350);
+  renderCards();
+}
+
+async function searchProduct(scannedCode){
+  const input=document.getElementById("codeInput");
+  const button=document.getElementById("searchBtn");
+  const code=normalizeCode(scannedCode!==undefined ? scannedCode : input.value);
+  if(!code){setStatus("Önce ürün kodunu veya barkodu yazın.","error");return;}
+  if(button.disabled) return;
+  button.disabled=true;
+  input.disabled=true;
+  document.getElementById("cameraBtn").disabled=true;
+  document.getElementById("loadingSpinner").style.display="block";
+  document.getElementById("progressBar").parentElement.style.display="none";
+  loading("Ürünler aranıyor","Okunan ürün kodu veya barkod aranıyor. Lütfen bekleyin.",0);
+  document.getElementById("loadingOverlay").classList.add("show");
+  setStatus("Ürün aranıyor...");
+  try{
+    const url=API_URL+"?func=URUN_ARA&aranan="+encodeURIComponent(code)+"&_="+Date.now();
+    const res=await fetch(url,{method:"GET",cache:"no-store"});
+    if(!res.ok) throw new Error("Ürün API bağlantı hatası (HTTP "+res.status+").");
+    const payload=await res.json();
+    if(payload.durum==="bulunamadi"){setStatus("Bu ürün kodu veya barkod bulunamadı.","error");return;}
+    if(payload.durum!=="basarili" || !Array.isArray(payload.veri) || !payload.veri.length){
+      throw new Error(payload.mesaj||"API'den geçerli ürün bilgisi alınamadı.");
+    }
+    const found=payload.veri[0];
+    selectedProduct={code:normalizeCode(found.KOD),name:String(found.ACIKLAMA||"").trim()};
+    editingId=null;
+    openEntry();
+    setStatus("Ürün bulundu. Envanter değerlerini girin.","ok");
+  }catch(err){
+    console.error(err);
+    setStatus("Ürün aranırken hata oluştu: "+err.message,"error");
+  }finally{
+    document.getElementById("loadingOverlay").classList.remove("show");
+    document.getElementById("progressBar").parentElement.style.display="";
+    button.disabled=false;
+    input.disabled=false;
+    document.getElementById("cameraBtn").disabled=false;
+  }
+}
+function readFormValue(id){const v=document.getElementById(id).value;return v===""?"":num(v);}
+function calculate(){
+ const e=num(document.getElementById("env").value),g=num(document.getElementById("incoming").value),s=num(document.getElementById("sold").value),a=num(document.getElementById("actual").value);
+ const expected=e+g-s,diff=a-expected;
+ document.getElementById("expected").value=fmt(expected);
+ document.getElementById("difference").value=fmt(diff);
+}
+function openEntry(record=null){
+ const p=record||selectedProduct;if(!p)return;
+ document.getElementById("dialogTitle").textContent=record?"Envanter Kartını Düzenle":"Yeni Envanter Girişi";
+ document.getElementById("productCode").textContent=p.code;
+ document.getElementById("productName").textContent=p.name;
+ const vals=record||{env:"",incoming:"",sold:"",actual:""};
+ for(const [id,key] of [["env","env"],["incoming","incoming"],["sold","sold"],["actual","actual"]]){
+  const el=document.getElementById(id);el.value=vals[key]??"";el.classList.toggle("blank",el.value==="");
+ }
+ document.getElementById("entryDate").textContent=dateText(record?.date||nowISO());
+ document.getElementById("entryOverlay").classList.add("show");
+ calculate();
+}
+function closeEntry(){document.getElementById("entryOverlay").classList.remove("show");}
+function saveEntry(){
+ const existing=editingId?records.find(r=>r.id===editingId):null;
+ const p=existing||selectedProduct;if(!p)return;
+ const env=readFormValue("env"),incoming=readFormValue("incoming"),sold=readFormValue("sold"),actual=readFormValue("actual");
+ const expected=num(env)+num(incoming)-num(sold);
+ const diff=(actual==="")?"":num(actual)-expected;
+ const rec={id:existing?existing.id:(Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
+  date:nowISO(),code:p.code,name:p.name,env,incoming,sold,expected,actual,diff};
+ if(existing)records=records.map(r=>r.id===existing.id?rec:r);else records.unshift(rec);
+ saveRecords();renderCards();closeEntry();selectedProduct=null;editingId=null;
+ document.getElementById("codeInput").value="";
+ setStatus(existing?"Envanter kartı güncellendi.":"Yeni envanter kartı kaydedildi.","ok");
+}
+function cellClass(value){return value===""||value===null||value===undefined?"empty":"";}
+function diffClass(r){
+ if(r.actual===""||r.actual===null||r.actual===undefined)return "empty";
+ const d=num(r.diff);return d<0?"negative":d>0?"positive":"zero";
+}
+function renderCards(){
+ const root=document.getElementById("cards");
+ if(!records.length){root.innerHTML='<div class="empty">Henüz envanter yapılan ürün yok.<br>Ürün kodunu yazarak ilk envanter kartını oluşturabilirsiniz.</div>';return;}
+ root.innerHTML=records.map(r=>{
+  const vals=[["SAYIM",r.env],["GELEN",r.incoming],["SATAN",r.sold],["OLM.GERK.",r.expected],["OLAN",r.actual],["FARK",r.diff]];
+  const boxes=vals.map((v,i)=>{
+   const cls=i===5?diffClass(r):cellClass(v[1]);
+   const display=v[1]===""||v[1]===null||v[1]===undefined?"":fmt(v[1]);
+   return `<div class="value-cell"><label>${v[0]}</label><div class="value-box ${cls}">${esc(display)}</div></div>`;
+  }).join("");
+  return `<article class="card">
+   <div class="card-title">${esc(r.code)} ${esc(r.name)}</div>
+   <div class="values">${boxes}</div>
+   <div class="card-bottom">
+    <span class="card-date">${esc(dateText(r.date))}</span>
+    <div class="card-actions"><button class="edit-btn" type="button" onclick="editRecord('${r.id}')">DÜZ.</button><button class="delete-btn" type="button" onclick="askDelete('${r.id}')">SİL</button></div>
+   </div>
+  </article>`;
+ }).join("");
+}
+function editRecord(id){const r=records.find(x=>x.id===id);if(!r)return;selectedProduct={code:r.code,name:r.name};editingId=id;openEntry(r);}
+function askDelete(id){deletingId=id;document.getElementById("deleteOverlay").classList.add("show");}
+function closeDelete(){deletingId=null;document.getElementById("deleteOverlay").classList.remove("show");}
+function confirmDelete(){
+ if(!deletingId)return;
+ records=records.filter(r=>r.id!==deletingId);saveRecords();renderCards();closeDelete();setStatus("Envanter kartı silindi.","ok");
+}
+// Kamera okuyucu: KısaKod index.html içindeki Quagga2 yöntemiyle aynı.
+let scannerInitialized=false,scannerOpen=false,scannerDetected=false,torchEnabled=false;
+function scannerDetectedHandler(result){
+ if(!result || !result.codeResult || scannerDetected) return;
+ const raw=String(result.codeResult.code||"").trim();
+ if(!raw) return;
+ scannerDetected=true;
+ stopMiniScanner();
+ // Okunan barkod metin kutusuna yazılmaz; arama otomatik başlatılır.
+ searchProduct(raw);
+}
+function startMiniScanner(){
+ const overlay=document.getElementById("scannerOverlay");
+ const viewport=document.getElementById("scannerViewport");
+ if(!window.isSecureContext){setStatus("Kamera için sayfanın HTTPS bağlantısıyla açılması gerekiyor.","error");return;}
+ if(!window.Quagga){setStatus("Barkod okuyucu yüklenemedi. Sayfayı yenileyin.","error");return;}
+ scannerOpen=true;scannerDetected=false;scannerInitialized=false;torchEnabled=false;
+ overlay.classList.add("show");viewport.innerHTML="";
+ Quagga.offDetected(scannerDetectedHandler);
+ Quagga.onDetected(scannerDetectedHandler);
+ Quagga.init({
+  inputStream:{type:"LiveStream",target:viewport,constraints:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}},
+  locator:{halfSample:true,patchSize:"medium"},
+  decoder:{readers:["ean_reader","ean_8_reader","upc_reader","code_128_reader","code_39_reader","i2of5_reader"]},
+  locate:true
+ },function(err){
+  if(err){console.error("Quagga kamera hatası:",err);setStatus("Kamera açılamadı. Kamera iznini kontrol edin.","error");stopMiniScanner();return;}
+  scannerInitialized=true;
+  if(!scannerOpen){stopMiniScanner();return;}
+  Quagga.start();
+ });
+}
+function stopMiniScanner(){
+ scannerOpen=false;
+ if(window.Quagga){
+  Quagga.offDetected(scannerDetectedHandler);
+  if(torchEnabled && Quagga.CameraAccess && Quagga.CameraAccess.disableTorch){Quagga.CameraAccess.disableTorch().catch(()=>{});}
+  if(scannerInitialized){try{Quagga.stop();}catch(e){}}
+ }
+ scannerInitialized=false;torchEnabled=false;
+ document.getElementById("scannerTorch").textContent="⚡ Flaş Aç";
+ document.getElementById("scannerViewport").innerHTML="";
+ document.getElementById("scannerOverlay").classList.remove("show");
+}
+async function toggleMiniTorch(){
+ if(!scannerInitialized || !window.Quagga || !Quagga.CameraAccess)return;
+ try{
+  if(!torchEnabled){await Quagga.CameraAccess.enableTorch();torchEnabled=true;}
+  else{await Quagga.CameraAccess.disableTorch();torchEnabled=false;}
+  document.getElementById("scannerTorch").textContent=torchEnabled?"⚡ Flaş Kapat":"⚡ Flaş Aç";
+ }catch(err){console.error("Flaş hatası:",err);setStatus("Bu cihazda flaş kontrolü desteklenmiyor.","error");}
+}
+document.getElementById("cameraBtn").addEventListener("click",startMiniScanner);
+document.getElementById("scannerClose").addEventListener("click",stopMiniScanner);
+document.getElementById("scannerTorch").addEventListener("click",toggleMiniTorch);
+document.getElementById("searchBtn").addEventListener("click",()=>searchProduct());
+document.getElementById("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter")searchProduct();});
+["env","incoming","sold","actual"].forEach(id=>document.getElementById(id).addEventListener("input",e=>{e.target.classList.toggle("blank",e.target.value==="");calculate();}));
+document.getElementById("saveBtn").addEventListener("click",saveEntry);
+document.getElementById("closeBtn").addEventListener("click",closeEntry);
+document.getElementById("cancelBtn").addEventListener("click",closeEntry);
+document.getElementById("entryOverlay").addEventListener("click",e=>{if(e.target.id==="entryOverlay")closeEntry();});
+document.getElementById("deleteClose").addEventListener("click",closeDelete);
+document.getElementById("deleteCancel").addEventListener("click",closeDelete);
+document.getElementById("deleteConfirm").addEventListener("click",confirmDelete);
+document.getElementById("deleteOverlay").addEventListener("click",e=>{if(e.target.id==="deleteOverlay")closeDelete();});
+function closeDrawer(){document.getElementById("sideDrawer").classList.remove("show");document.getElementById("drawerBackdrop").classList.remove("show");document.getElementById("sideDrawer").setAttribute("aria-hidden","true");}
+function openDrawer(){document.getElementById("sideDrawer").classList.add("show");document.getElementById("drawerBackdrop").classList.add("show");document.getElementById("sideDrawer").setAttribute("aria-hidden","false");}
+document.getElementById("menuBtn").addEventListener("click",openDrawer);
+document.getElementById("overflowBtn").addEventListener("click",e=>{e.stopPropagation();const drawer=document.getElementById("sideDrawer");drawer.classList.contains("show")?closeDrawer():openDrawer();});
+document.getElementById("drawerBackdrop").addEventListener("click",closeDrawer);
+document.getElementById("movementBtn").addEventListener("click",()=>{closeDrawer();document.getElementById("movementOverlay").classList.add("show");});
+document.getElementById("movementClose").addEventListener("click",()=>document.getElementById("movementOverlay").classList.remove("show"));
+document.getElementById("movementOverlay").addEventListener("click",e=>{if(e.target.id==="movementOverlay")e.currentTarget.classList.remove("show");});
+document.getElementById("deleteAllBtn").addEventListener("click",()=>{closeDrawer();document.getElementById("deleteAllOverlay").classList.add("show");});
+function closeDeleteAll(){document.getElementById("deleteAllOverlay").classList.remove("show");}
+document.getElementById("deleteAllClose").addEventListener("click",closeDeleteAll);
+document.getElementById("deleteAllNo").addEventListener("click",closeDeleteAll);
+document.getElementById("deleteAllOverlay").addEventListener("click",e=>{if(e.target.id==="deleteAllOverlay")closeDeleteAll();});
+document.getElementById("deleteAllYes").addEventListener("click",()=>{records=[];saveRecords();renderCards();closeDeleteAll();setStatus("Tüm envanter kayıtları silindi.","ok");});
+renderCards();
+initialize();
+</script>
+</body>
+</html>
