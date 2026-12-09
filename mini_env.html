@@ -461,8 +461,10 @@ async function scanMiniLoop(){
    if(results && results.length){
     const raw=String(results[0].rawValue||"").trim();
     if(raw){
+     // Okunan barkod veya QR kodunu arama metin kutusuna yaz.
+     document.getElementById("codeInput").value=raw;
      stopMiniScanner();
-     // Okunan barkod veya QR doğrudan ürün aramasına gönderilir.
+     // Aynı kodla otomatik ürün aramasını başlat.
      searchProduct(raw);
      return;
     }
