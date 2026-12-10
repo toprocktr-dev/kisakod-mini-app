@@ -1371,6 +1371,8 @@ if (query.length < 3) {
 
   try {
     const initData = await getTelegramInitData();
+    const platform =
+  window.Telegram?.WebApp?.platform || "unknown";
 
     if (!initData) {
       status.textContent =
@@ -1380,10 +1382,11 @@ if (query.length < 3) {
     }
 
     const url =
-      API_URL +
-      "?func=URUN_ARA" +
-      "&initData=" + encodeURIComponent(initData) +
-      "&query=" + encodeURIComponent(query);
+  API_URL +
+  "?func=URUN_ARA" +
+  "&initData=" + encodeURIComponent(initData) +
+  "&query=" + encodeURIComponent(query) +
+  "&platform=" + encodeURIComponent(platform);
 
     const response = await fetch(url, {
       cache: "no-store"
