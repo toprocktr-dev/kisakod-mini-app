@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.1</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.2</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -526,8 +526,9 @@ async function toggleMiniTorch(){
 }
 
 function getTelegramInitData(){
-  if(!telegramWebApp) return "";
-  return telegramWebApp.initData||"";
+  const webApp = window.Telegram?.WebApp;
+  telegramWebApp = webApp || null;
+  return webApp?.initData || "";
 }
 async function waitForTelegramInitData(){
   for(let i=0;i<20;i++){
