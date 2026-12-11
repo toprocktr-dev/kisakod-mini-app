@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.3</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.4</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -236,7 +236,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 const API_URL="https://script.google.com/macros/s/AKfycby45vJQ-vK8zvIkmiX1nuIQf9SY3me6hJNwVxlsFT0x_si2HpOjwvHRuSuSZSZfMTmK/exec";
 // Yalnızca Telegram doğrulaması için index.html dosyasındaki API adresi.
 const TELEGRAM_AUTH_API_URL="https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
-const telegramWebApp=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
+// Telegram nesnesi sonradan yüklenebileceği için her kontrolde güncel nesneyi al.
 let telegramVerified=false;
 const RECORDS_KEY="mini_env_cards_v2";
 let productRows=[];
@@ -525,64 +525,66 @@ async function toggleMiniTorch(){
  }
 }
 
+function getTelegramWebApp(){
+  return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+}
 function getTelegramInitData(){
-  const webApp = window.Telegram?.WebApp;
-  telegramWebApp = webApp || null;
-  return webApp?.initData || "";
+  const webApp=getTelegramWebApp();
+  return webApp ? (webApp.initData || "") : "";
 }
 async function waitForTelegramInitData(){
   for(let i=0;i<20;i++){
-    const initData=getTelegramInitData();
-    if(initData) return initData;
+    const webApp=getTelegramWebApp();
+    const initData=webApp ? (webApp.initData || "") : "";
+    if(initData) return {webApp,initData};
     await new Promise(resolve=>setTimeout(resolve,250));
   }
-  return "";
+  return {webApp:getTelegramWebApp(),initData:""};
 }
 async function verifyTelegramAndInitialize(){
-  const input=document.getElementById("codeInput");
-  const searchBtn=document.getElementById("searchBtn");
-  const cameraBtn=document.getElementById("cameraBtn");
-  loading("Telegram doğrulanıyor","Telegram bağlantısı sunucu üzerinden kontrol ediliyor.",0);
+  const loadingOverlay=document.getElementById("loadingOverlay");
+  loading("Bağlantı kontrol ediliyor","Mini Env açılıyor.",0);
   document.getElementById("progressBar").parentElement.style.display="none";
-  document.getElementById("loadingOverlay").classList.add("show");
+  loadingOverlay.classList.add("show");
 
-  if(!telegramWebApp){
-    setStatus("❌ Bu uygulama Telegram içinden açılmalıdır.","error");
-    document.getElementById("loadingOverlay").classList.remove("show");
-    return;
-  }
-
-  telegramWebApp.ready();
-  telegramWebApp.expand();
-
+  // Normal Chrome/Safari girişinde Telegram doğrulaması bulunmaz.
+  // Web ve mobil tarayıcı erişimini engellemeden uygulamayı aç.
   try{
-    const initData=await waitForTelegramInitData();
+    const auth=await waitForTelegramInitData();
+    const webApp=auth.webApp;
+    const initData=auth.initData;
+
+    // Telegram dışındaki Chrome/Safari'de WebApp nesnesi bulunsa bile initData boş olur.
+    // initData yoksa normal web/mobil tarayıcı girişi olarak devam et.
     if(!initData){
-      setStatus("❌ Telegram doğrulama bilgisi alınamadı. Uygulamayı Telegram içinden açın.","error");
-      document.getElementById("loadingOverlay").classList.remove("show");
+      telegramVerified=true;
+      window.kisakodTelegramDogrulandi=false;
+      await initialize();
       return;
     }
 
-    const url=TELEGRAM_AUTH_API_URL+"?func=KULLANIM_BILGILERI&initData="+encodeURIComponent(initData);
+    if(webApp && typeof webApp.ready==="function") webApp.ready();
+    if(webApp && typeof webApp.expand==="function") webApp.expand();
+
+    const url=TELEGRAM_AUTH_API_URL+"?func=URUN_ARA&initData="+encodeURIComponent(initData);
     const response=await fetch(url,{cache:"no-store"});
     const data=await response.json();
 
     if(!response.ok||!data||data.success!==true||data.authorized!==true){
       setStatus(data&&data.message?"❌ "+data.message:"❌ Telegram doğrulaması başarısız.","error");
-      document.getElementById("loadingOverlay").classList.remove("show");
+      loadingOverlay.classList.remove("show");
       return;
     }
 
     telegramVerified=true;
     window.kisakodTelegramInitData=initData;
     window.kisakodTelegramDogrulandi=true;
-
     document.getElementById("progressBar").parentElement.style.display="";
     await initialize();
   }catch(err){
     console.error("Telegram doğrulama hatası:",err);
     setStatus("❌ Telegram doğrulama sunucusuna bağlanılamadı.","error");
-    document.getElementById("loadingOverlay").classList.remove("show");
+    loadingOverlay.classList.remove("show");
   }
 }
 
