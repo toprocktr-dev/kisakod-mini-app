@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#14283a">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>Mini Env</title>
 <style>
 :root{--navy:#14283a;--navy2:#0d1e2d;--bg:#f1f3f6;--green:#56a33d;--red:#df2028;--yellow:#e5d900;--gray:#8d969f;--text:#101820}
@@ -233,6 +234,10 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 </div>
 <script>
 const API_URL="https://script.google.com/macros/s/AKfycby45vJQ-vK8zvIkmiX1nuIQf9SY3me6hJNwVxlsFT0x_si2HpOjwvHRuSuSZSZfMTmK/exec";
+// Yalnızca Telegram doğrulaması için index.html dosyasındaki API adresi.
+const TELEGRAM_AUTH_API_URL="https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
+const telegramWebApp=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
+let telegramVerified=false;
 const RECORDS_KEY="mini_env_cards_v2";
 let productRows=[];
 let selectedProduct=null;
@@ -269,6 +274,7 @@ async function initialize(){
 }
 
 async function searchProduct(scannedCode){
+  if(!telegramVerified){setStatus("Telegram doğrulaması yapılmadan ürün araması yapılamaz.","error");return;}
   const input=document.getElementById("codeInput");
   const button=document.getElementById("searchBtn");
   const code=normalizeCode(scannedCode!==undefined ? scannedCode : input.value);
@@ -518,6 +524,67 @@ async function toggleMiniTorch(){
   setStatus("Flaş kontrolü desteklenmiyor.","error");
  }
 }
+
+function getTelegramInitData(){
+  if(!telegramWebApp) return "";
+  return telegramWebApp.initData||"";
+}
+async function waitForTelegramInitData(){
+  for(let i=0;i<20;i++){
+    const initData=getTelegramInitData();
+    if(initData) return initData;
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  return "";
+}
+async function verifyTelegramAndInitialize(){
+  const input=document.getElementById("codeInput");
+  const searchBtn=document.getElementById("searchBtn");
+  const cameraBtn=document.getElementById("cameraBtn");
+  loading("Telegram doğrulanıyor","Telegram bağlantısı sunucu üzerinden kontrol ediliyor.",0);
+  document.getElementById("progressBar").parentElement.style.display="none";
+  document.getElementById("loadingOverlay").classList.add("show");
+
+  if(!telegramWebApp){
+    setStatus("❌ Bu uygulama Telegram içinden açılmalıdır.","error");
+    document.getElementById("loadingOverlay").classList.remove("show");
+    return;
+  }
+
+  telegramWebApp.ready();
+  telegramWebApp.expand();
+
+  try{
+    const initData=await waitForTelegramInitData();
+    if(!initData){
+      setStatus("❌ Telegram doğrulama bilgisi alınamadı. Uygulamayı Telegram içinden açın.","error");
+      document.getElementById("loadingOverlay").classList.remove("show");
+      return;
+    }
+
+    const url=TELEGRAM_AUTH_API_URL+"?func=URUN_ARA&initData="+encodeURIComponent(initData);
+    const response=await fetch(url,{cache:"no-store"});
+    const data=await response.json();
+
+    if(!response.ok||!data||data.success!==true||data.authorized!==true){
+      setStatus(data&&data.message?"❌ "+data.message:"❌ Telegram doğrulaması başarısız.","error");
+      document.getElementById("loadingOverlay").classList.remove("show");
+      return;
+    }
+
+    telegramVerified=true;
+    window.kisakodTelegramInitData=initData;
+    window.kisakodTelegramDogrulandi=true;
+
+    document.getElementById("progressBar").parentElement.style.display="";
+    await initialize();
+  }catch(err){
+    console.error("Telegram doğrulama hatası:",err);
+    setStatus("❌ Telegram doğrulama sunucusuna bağlanılamadı.","error");
+    document.getElementById("loadingOverlay").classList.remove("show");
+  }
+}
+
 document.getElementById("cameraBtn").addEventListener("click",startMiniScanner);
 document.getElementById("scannerClose").addEventListener("click",stopMiniScanner);
 document.getElementById("scannerTorch").addEventListener("click",toggleMiniTorch);
@@ -547,7 +614,7 @@ document.getElementById("deleteAllNo").addEventListener("click",closeDeleteAll);
 document.getElementById("deleteAllOverlay").addEventListener("click",e=>{if(e.target.id==="deleteAllOverlay")closeDeleteAll();});
 document.getElementById("deleteAllYes").addEventListener("click",()=>{records=[];saveRecords();renderCards();closeDeleteAll();setStatus("Tüm envanter kayıtları silindi.","ok");});
 renderCards();
-initialize();
+verifyTelegramAndInitialize();
 </script>
 </body>
 </html>
