@@ -133,7 +133,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.2</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.3</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -193,7 +193,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 <!-- Hareket kodları tablosu -->
 <div class="overlay" id="movementOverlay" role="dialog" aria-modal="true" aria-labelledby="movementHeading">
  <section class="dialog table-dialog">
-  <div class="dialog-head"><h2 id="movementHeading">· HAREKET TÜRÜ KODLARI</h2><button class="close" id="movementClose" type="button" aria-label="Kapat">✕</button></div>
+  <div class="dialog-head"><h2 id="movementHeading">BİM · HAREKET TÜRÜ KODLARI</h2><button class="close" id="movementClose" type="button" aria-label="Kapat">✕</button></div>
   <div class="movement-table-wrap">
    <div class="movement-title">HAREKET TÜRÜ KODLARI</div>
    <table class="movement-table">
@@ -211,7 +211,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
      <tr><td>10</td><td>306</td><td>EK İRSALİYE TERS KAYDI</td></tr>
      <tr><td>11</td><td>701</td><td>DEPO ENVANTER EKSİK KAYDI</td></tr>
      <tr><td>12</td><td>702</td><td>DEPO ENVANTER FAZLA KAYDI</td></tr>
-     <tr><td>13</td><td>901</td><td>DEPOYA İADE</td></tr>
+     <tr><td>13</td><td>701</td><td>DEPOYA İADE</td></tr>
      <tr><td>14</td><td>902</td><td>DEPOYA İADE TERS KAYDI</td></tr>
      <tr><td>15</td><td>903</td><td>MAĞAZA EFT KAYIT</td></tr>
      <tr><td>16</td><td>904</td><td>MAĞAZA EFT TERS KAYDI</td></tr>
@@ -249,6 +249,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 </div>
 <script>
 const API_URL="https://script.google.com/macros/s/AKfycby45vJQ-vK8zvIkmiX1nuIQf9SY3me6hJNwVxlsFT0x_si2HpOjwvHRuSuSZSZfMTmK/exec";
+const TELEGRAM_AUTH_API_URL="https://script.google.com/macros/s/AKfycbwfh8M8RUYOgEnoq4a4b7MCg8TwaKPTRaC2Eros9zy-JFoatnNU3LyJfuT0ISDo62lm4g/exec";
 
 let telegramWebApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 let telegramInitData = "";
@@ -287,7 +288,7 @@ async function telegramDogrulamaBaslat() {
     }
 
     // index.html'deki doğrulama yöntemi: sunucudan success ve authorized kontrolü.
-    const verifyUrl = API_URL + "?func=URUN_ARA&initData=" + encodeURIComponent(initData);
+    const verifyUrl = TELEGRAM_AUTH_API_URL + "?func=URUN_ARA&initData=" + encodeURIComponent(initData);
     const response = await fetch(verifyUrl, { method: "GET", cache: "no-store" });
     const data = await response.json();
 
