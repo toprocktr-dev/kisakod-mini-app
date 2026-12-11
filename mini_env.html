@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#14283a">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>Mini Env</title>
 <style>
 :root{--navy:#14283a;--navy2:#0d1e2d;--bg:#f1f3f6;--green:#56a33d;--red:#df2028;--yellow:#e5d900;--gray:#8d969f;--text:#101820}
@@ -110,14 +111,29 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  main{padding:10px 14px 40px}.cards{gap:10px}.card{padding:9px 12px 6px}.card-title{font-size:14px}.value-box{height:32px;font-size:15px}.value-box.empty{height:32px;min-height:32px;font-size:15px;padding:0 5px}.value-cell label{font-size:10px}.card-date{font-size:10px}.card-actions button{font-size:9px;padding:5px 8px}
 }
 @media(max-width:360px){.brand{font-size:21px}.values{gap:3px}.value-box{font-size:12px;padding:0 3px}.value-box.empty{height:27px;min-height:27px;font-size:12px;padding:0 3px}.value-cell label{font-size:7px}.card{padding-left:6px;padding-right:6px}.card-bottom{gap:4px}.card-date{font-size:8px}}
+
+#telegramAuthGate{position:fixed;inset:0;z-index:3000;background:#14283a;display:flex;align-items:center;justify-content:center;padding:22px;color:#fff;text-align:center}
+#telegramAuthBox{width:min(360px,100%);background:#1d3a50;border:1px solid #496276;border-radius:16px;padding:25px 20px;box-shadow:0 12px 35px #0004}
+#telegramAuthTitle{font-size:19px;font-weight:800;margin-bottom:10px}
+#telegramAuthStatus{font-size:13px;line-height:1.5;color:#d5e0e9}
+#telegramAuthStatus.error{color:#ffb3b3}
+
 </style>
 </head>
 <body>
+
+<div id="telegramAuthGate" role="status" aria-live="polite">
+ <div id="telegramAuthBox">
+  <div id="telegramAuthTitle">KısaKod Mini Env</div>
+  <div id="telegramAuthStatus">Telegram bağlantısı doğrulanıyor...</div>
+ </div>
+</div>
+
 <header>
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.1</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.2</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -177,7 +193,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 <!-- Hareket kodları tablosu -->
 <div class="overlay" id="movementOverlay" role="dialog" aria-modal="true" aria-labelledby="movementHeading">
  <section class="dialog table-dialog">
-  <div class="dialog-head"><h2 id="movementHeading"> · HAREKET TÜRÜ KODLARI</h2><button class="close" id="movementClose" type="button" aria-label="Kapat">✕</button></div>
+  <div class="dialog-head"><h2 id="movementHeading">· HAREKET TÜRÜ KODLARI</h2><button class="close" id="movementClose" type="button" aria-label="Kapat">✕</button></div>
   <div class="movement-table-wrap">
    <div class="movement-title">HAREKET TÜRÜ KODLARI</div>
    <table class="movement-table">
@@ -233,6 +249,68 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 </div>
 <script>
 const API_URL="https://script.google.com/macros/s/AKfycby45vJQ-vK8zvIkmiX1nuIQf9SY3me6hJNwVxlsFT0x_si2HpOjwvHRuSuSZSZfMTmK/exec";
+
+let telegramWebApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+let telegramInitData = "";
+let telegramVerified = false;
+
+function getTelegramInitData() {
+  return new Promise(async function(resolve) {
+    for (let i = 0; i < 20; i++) {
+      const value = telegramWebApp ? (telegramWebApp.initData || "") : "";
+      if (value) return resolve(value);
+      await new Promise(r => setTimeout(r, 250));
+    }
+    resolve("");
+  });
+}
+
+async function telegramDogrulamaBaslat() {
+  const statusEl = document.getElementById("telegramAuthStatus");
+  const gate = document.getElementById("telegramAuthGate");
+
+  if (!telegramWebApp) {
+    statusEl.textContent = "❌ Bu uygulama Telegram içinden açılmalıdır.";
+    statusEl.classList.add("error");
+    return;
+  }
+
+  try {
+    telegramWebApp.ready();
+    telegramWebApp.expand();
+
+    const initData = await getTelegramInitData();
+    if (!initData) {
+      statusEl.textContent = "❌ Telegram doğrulaması alınamadı.";
+      statusEl.classList.add("error");
+      return;
+    }
+
+    // index.html'deki doğrulama yöntemi: sunucudan success ve authorized kontrolü.
+    const verifyUrl = API_URL + "?func=URUN_ARA&initData=" + encodeURIComponent(initData);
+    const response = await fetch(verifyUrl, { method: "GET", cache: "no-store" });
+    const data = await response.json();
+
+    if (!response.ok || !data || data.success !== true || data.authorized !== true) {
+      statusEl.textContent = data && data.message
+        ? "❌ " + data.message
+        : "❌ Telegram doğrulaması başarısız.";
+      statusEl.classList.add("error");
+      return;
+    }
+
+    telegramInitData = initData;
+    telegramVerified = true;
+    statusEl.textContent = "Doğrulama başarılı. Mini Env açılıyor...";
+    gate.style.display = "none";
+    initialize();
+  } catch (err) {
+    console.error("Telegram doğrulama hatası:", err);
+    statusEl.textContent = "❌ Sunucu bağlantısı kurulamadı.";
+    statusEl.classList.add("error");
+  }
+}
+
 const RECORDS_KEY="mini_env_cards_v2";
 let productRows=[];
 let selectedProduct=null;
@@ -269,6 +347,7 @@ async function initialize(){
 }
 
 async function searchProduct(scannedCode){
+  if(!telegramVerified){setStatus("Telegram doğrulaması gerekli.","error");return;}
   const input=document.getElementById("codeInput");
   const button=document.getElementById("searchBtn");
   const code=normalizeCode(scannedCode!==undefined ? scannedCode : input.value);
@@ -547,7 +626,7 @@ document.getElementById("deleteAllNo").addEventListener("click",closeDeleteAll);
 document.getElementById("deleteAllOverlay").addEventListener("click",e=>{if(e.target.id==="deleteAllOverlay")closeDeleteAll();});
 document.getElementById("deleteAllYes").addEventListener("click",()=>{records=[];saveRecords();renderCards();closeDeleteAll();setStatus("Tüm envanter kayıtları silindi.","ok");});
 renderCards();
-initialize();
+telegramDogrulamaBaslat();
 </script>
 </body>
 </html>
