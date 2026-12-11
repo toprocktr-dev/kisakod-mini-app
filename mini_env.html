@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.8</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.7</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -530,21 +530,34 @@ async function toggleMiniTorch(){
  }
 }
 
-function getTelegramWebApp(){
-  return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+/*************************************************
+ * TELEGRAM - INDEX.HTML İLE AYNI YÖNTEM
+ *************************************************/
+const telegramWebApp =
+  window.Telegram &&
+  window.Telegram.WebApp
+    ? window.Telegram.WebApp
+    : null;
+
+if (telegramWebApp) {
+  telegramWebApp.ready();
+  telegramWebApp.expand();
 }
-function getTelegramInitData(){
-  const webApp=getTelegramWebApp();
-  return webApp ? (webApp.initData || "") : "";
+
+function getInitData() {
+  if (!telegramWebApp) return "";
+  return telegramWebApp.initData || "";
 }
-async function waitForTelegramInitData(){
-  for(let i=0;i<20;i++){
-    const webApp=getTelegramWebApp();
-    const initData=webApp ? (webApp.initData || "") : "";
-    if(initData) return {webApp,initData};
-    await new Promise(resolve=>setTimeout(resolve,250));
+
+async function getTelegramInitData() {
+  for (let i = 0; i < 20; i++) {
+    const initData = getInitData();
+    if (initData) return initData;
+    await new Promise(function(resolve) {
+      setTimeout(resolve, 250);
+    });
   }
-  return {webApp:getTelegramWebApp(),initData:""};
+  return "";
 }
 
 async function verifyTelegramAndInitialize(){
@@ -554,90 +567,59 @@ async function verifyTelegramAndInitialize(){
 
   function showAuthError(title,message){
     telegramVerified=false;
+    window.kisakodTelegramInitData="";
     window.kisakodTelegramDogrulandi=false;
-
     loading(title,message,0);
     spinner.style.display="none";
     progress.style.display="none";
     loadingOverlay.classList.add("show");
-
     setStatus("🔒 "+message,"error");
   }
 
   loading("Telegram doğrulanıyor","Kullanıcı ve üyelik bilgileri kontrol ediliyor.",0);
   loadingOverlay.classList.add("show");
 
-  try{
-    const auth = await waitForTelegramInitData();
+  if (!telegramWebApp) {
+    showAuthError("Telegram girişi gerekli","Mini Env yalnızca KısaKod PLUS botundaki Mini App üzerinden kullanılabilir.");
+    return;
+  }
 
-const webApp = auth.webApp;
-const initData = auth.initData;
+  telegramWebApp.ready();
+  telegramWebApp.expand();
 
-if(webApp && typeof webApp.ready === "function") {
-  webApp.ready();
-}
+  try {
+    const initData = await getTelegramInitData();
 
-if(webApp && typeof webApp.expand === "function") {
-  webApp.expand();
-}
-
-    // Telegram dışından açılmasına izin verme.
-    if(!initData){
-     console.log("MINI ENV TELEGRAM KONTROL", {
-  telegramVar: !!window.Telegram,
-  webApp: !!webApp,
-  platform: webApp ? webApp.platform : "yok",
-  initDataUzunluk: initData ? initData.length : 0,
-  api: TELEGRAM_AUTH_API_URL
-});
-      showAuthError(
-        "Telegram girişi gerekli",
-        "Mini Env yalnızca KısaKod PLUS botundaki Mini App üzerinden kullanılabilir."
-      );
+    if (!initData) {
+      console.log("INDEX İLE AYNI TELEGRAM KONTROLÜ", {
+        telegramVar: !!window.Telegram,
+        webApp: !!telegramWebApp,
+        platform: telegramWebApp.platform || "bilinmiyor",
+        initDataUzunluk: 0
+      });
+      showAuthError("Telegram girişi gerekli","Telegram doğrulaması alınamadı. Mini Env'i KısaKod PLUS bot menüsünden yeniden açın.");
       return;
     }
 
-    if(webApp && typeof webApp.ready==="function") webApp.ready();
-    if(webApp && typeof webApp.expand==="function") webApp.expand();
+    const url = API_URL + "?func=URUN_ARA&initData=" + encodeURIComponent(initData);
+    const response = await fetch(url, { cache: "no-store" });
+    const data = await response.json();
 
-    // index.html ile aynı Telegram doğrulama adresi ve yöntemi.
-    const url=TELEGRAM_AUTH_API_URL+
-      "?func=URUN_ARA&initData="+encodeURIComponent(initData);
-
-    const response=await fetch(url,{cache:"no-store"});
-    const data=await response.json();
-
-    if(
-      !response.ok ||
-      !data ||
-      data.success!==true ||
-      data.authorized!==true
-    ){
-      showAuthError(
-        "Üyelik doğrulanamadı",
-        data && data.message
-          ? data.message
-          : "Telegram doğrulaması başarısız. Mini App'i yeniden açın."
-      );
+    if (!response.ok || !data || data.success !== true || data.authorized !== true) {
+      showAuthError("Üyelik doğrulanamadı", data && data.message ? data.message : "Telegram doğrulaması başarısız.");
       return;
     }
 
-    // Doğrulama başarılı.
-    telegramVerified=true;
-    window.kisakodTelegramInitData=initData;
-    window.kisakodTelegramDogrulandi=true;
+    telegramVerified = true;
+    window.kisakodTelegramInitData = initData;
+    window.kisakodTelegramDogrulandi = true;
 
-    spinner.style.display="block";
-    progress.style.display="";
+    spinner.style.display = "block";
+    progress.style.display = "";
     await initialize();
-
-  }catch(err){
-    console.error("Telegram doğrulama hatası:",err);
-
-    showAuthError(
-      "Bağlantı hatası",
-      "Telegram doğrulama sunucusuna bağlanılamadı. İnternet bağlantınızı kontrol edip Mini App'i yeniden açın."
-    );
+  } catch (err) {
+    console.error("Telegram doğrulama hatası:", err);
+    showAuthError("Bağlantı hatası","Telegram doğrulama sunucusuna bağlanılamadı. İnternet bağlantınızı kontrol edin.");
   }
 }
 
@@ -671,7 +653,9 @@ document.getElementById("deleteAllNo").addEventListener("click",closeDeleteAll);
 document.getElementById("deleteAllOverlay").addEventListener("click",e=>{if(e.target.id==="deleteAllOverlay")closeDeleteAll();});
 document.getElementById("deleteAllYes").addEventListener("click",()=>{records=[];saveRecords();renderCards();closeDeleteAll();setStatus("Tüm envanter kayıtları silindi.","ok");});
 renderCards();
-verifyTelegramAndInitialize();
+document.addEventListener("DOMContentLoaded", function() {
+  verifyTelegramAndInitialize();
+});
 </script>
 </body>
 </html>
