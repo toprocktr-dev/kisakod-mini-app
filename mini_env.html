@@ -42,7 +42,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 .card-actions button{border:0;border-radius:4px;padding:4px 6px;font-size:8px;font-weight:800;line-height:1}
 .edit-btn{background:#dce8f4;color:#23415a}.delete-btn{background:#f2dfe2;color:#8d3541}
 .empty{background:#fff;border:1px dashed #bbc5cf;border-radius:12px;text-align:center;padding:25px 12px;color:#697582;font-size:13px}
-.overlay{position:fixed;inset:0;background:#07111dcc;z-index:20;display:none;align-items:center;justify-content:center;padding:12px}
+.overlay{position:fixed;inset:0;background:#07111dcc;z-index:1300;display:none;align-items:center;justify-content:center;padding:12px}
 .overlay.show{display:flex}
 .dialog{width:min(520px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 18px 55px #0007}
 .dialog-head{background:var(--navy);color:white;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.5</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.6</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -546,53 +546,85 @@ async function waitForTelegramInitData(){
   }
   return {webApp:getTelegramWebApp(),initData:""};
 }
+
 async function verifyTelegramAndInitialize(){
   const loadingOverlay=document.getElementById("loadingOverlay");
-  loading("Bağlantı kontrol ediliyor","Mini Env açılıyor.",0);
-  document.getElementById("progressBar").parentElement.style.display="none";
+  const spinner=document.getElementById("loadingSpinner");
+  const progress=document.getElementById("progressBar").parentElement;
+
+  function showAuthError(title,message){
+    telegramVerified=false;
+    window.kisakodTelegramDogrulandi=false;
+
+    loading(title,message,0);
+    spinner.style.display="none";
+    progress.style.display="none";
+    loadingOverlay.classList.add("show");
+
+    setStatus("🔒 "+message,"error");
+  }
+
+  loading("Telegram doğrulanıyor","Kullanıcı ve üyelik bilgileri kontrol ediliyor.",0);
   loadingOverlay.classList.add("show");
 
-  // Normal Chrome/Safari girişinde Telegram doğrulaması bulunmaz.
-  // Web ve mobil tarayıcı erişimini engellemeden uygulamayı aç.
   try{
     const auth=await waitForTelegramInitData();
     const webApp=auth.webApp;
     const initData=auth.initData;
 
-    // Telegram dışındaki Chrome/Safari'de WebApp nesnesi bulunsa bile initData boş olur.
-    // Normal web/mobil tarayıcıda initData bulunmaz. Sayfa açılır,
-    // ancak kullanıcı kimliği doğrulanamadığı için ürün araması kapalı kalır.
+    // Telegram dışından açılmasına izin verme.
     if(!initData){
-      telegramVerified=false;
-      window.kisakodTelegramDogrulandi=false;
-      await initialize();
+      showAuthError(
+        "Telegram girişi gerekli",
+        "Mini Env yalnızca KısaKod PLUS botundaki Mini App üzerinden kullanılabilir."
+      );
       return;
     }
 
     if(webApp && typeof webApp.ready==="function") webApp.ready();
     if(webApp && typeof webApp.expand==="function") webApp.expand();
 
-    const url=TELEGRAM_AUTH_API_URL+"?func=URUN_ARA&initData="+encodeURIComponent(initData);
+    // index.html ile aynı Telegram doğrulama adresi ve yöntemi.
+    const url=TELEGRAM_AUTH_API_URL+
+      "?func=URUN_ARA&initData="+encodeURIComponent(initData);
+
     const response=await fetch(url,{cache:"no-store"});
     const data=await response.json();
 
-    if(!response.ok||!data||data.success!==true||data.authorized!==true){
-      setStatus(data&&data.message?"❌ "+data.message:"❌ Telegram doğrulaması başarısız.","error");
-      loadingOverlay.classList.remove("show");
+    if(
+      !response.ok ||
+      !data ||
+      data.success!==true ||
+      data.authorized!==true
+    ){
+      showAuthError(
+        "Üyelik doğrulanamadı",
+        data && data.message
+          ? data.message
+          : "Telegram doğrulaması başarısız. Mini App'i yeniden açın."
+      );
       return;
     }
 
+    // Doğrulama başarılı.
     telegramVerified=true;
     window.kisakodTelegramInitData=initData;
     window.kisakodTelegramDogrulandi=true;
-    document.getElementById("progressBar").parentElement.style.display="";
+
+    spinner.style.display="block";
+    progress.style.display="";
     await initialize();
+
   }catch(err){
     console.error("Telegram doğrulama hatası:",err);
-    setStatus("❌ Telegram doğrulama sunucusuna bağlanılamadı.","error");
-    loadingOverlay.classList.remove("show");
+
+    showAuthError(
+      "Bağlantı hatası",
+      "Telegram doğrulama sunucusuna bağlanılamadı. İnternet bağlantınızı kontrol edip Mini App'i yeniden açın."
+    );
   }
 }
+
 
 document.getElementById("cameraBtn").addEventListener("click",startMiniScanner);
 document.getElementById("scannerClose").addEventListener("click",stopMiniScanner);
