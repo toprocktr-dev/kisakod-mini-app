@@ -568,9 +568,13 @@ async function verifyTelegramAndInitialize(){
   loadingOverlay.classList.add("show");
 
   try{
-    const auth=await waitForTelegramInitData();
-    const webApp=auth.webApp;
-    const initData=auth.initData;
+    const webApp=getTelegramWebApp();
+
+if(webApp && typeof webApp.ready==="function") webApp.ready();
+if(webApp && typeof webApp.expand==="function") webApp.expand();
+
+const auth=await waitForTelegramInitData();
+const initData=auth.initData;;
 
     // Telegram dışından açılmasına izin verme.
     if(!initData){
