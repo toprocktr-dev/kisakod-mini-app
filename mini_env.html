@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.2</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.3</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -563,7 +563,7 @@ async function verifyTelegramAndInitialize(){
       return;
     }
 
-    const url=TELEGRAM_AUTH_API_URL+"?func=URUN_ARA&initData="+encodeURIComponent(initData);
+    const url=TELEGRAM_AUTH_API_URL+"?func=KULLANIM_BILGILERI&initData="+encodeURIComponent(initData);
     const response=await fetch(url,{cache:"no-store"});
     const data=await response.json();
 
