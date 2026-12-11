@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.7</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.8</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -568,13 +568,18 @@ async function verifyTelegramAndInitialize(){
   loadingOverlay.classList.add("show");
 
   try{
-    const webApp=getTelegramWebApp();
+    const auth = await waitForTelegramInitData();
 
-if(webApp && typeof webApp.ready==="function") webApp.ready();
-if(webApp && typeof webApp.expand==="function") webApp.expand();
+const webApp = auth.webApp;
+const initData = auth.initData;
 
-const auth=await waitForTelegramInitData();
-const initData=auth.initData;;
+if(webApp && typeof webApp.ready === "function") {
+  webApp.ready();
+}
+
+if(webApp && typeof webApp.expand === "function") {
+  webApp.expand();
+}
 
     // Telegram dışından açılmasına izin verme.
     if(!initData){
