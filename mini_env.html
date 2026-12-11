@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.4</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.5</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -263,12 +263,17 @@ async function initialize(){
   const button=document.getElementById("searchBtn");
   // Artık uygulama açılırken ürün listesi indirilmiyor.
   productRows=[];
-  input.disabled=false;
-  button.disabled=false;
-  document.getElementById("cameraBtn").disabled=false;
-  input.focus();
-  loading("Ürün aramaya hazır","Ürün kodu veya barkod girip Ara düğmesine basın.",100);
-  setStatus("Hazır. Ürün kodu veya barkod girerek arama yapabilirsiniz.","ok");
+  input.disabled=!telegramVerified;
+  button.disabled=!telegramVerified;
+  document.getElementById("cameraBtn").disabled=!telegramVerified;
+  if(telegramVerified){
+    input.focus();
+    loading("Ürün aramaya hazır","Ürün kodu veya barkod girip Ara düğmesine basın.",100);
+    setStatus("Üyelik doğrulandı. Ürün arayabilirsiniz.","ok");
+  }else{
+    loading("Telegram girişi gerekli","Ürün aramak için KısaKod PLUS botundaki Mini App üzerinden giriş yapın.",0);
+    setStatus("🔒 Üyelik doğrulaması yapılmadı. Ürün arama kapalı.","error");
+  }
   setTimeout(()=>document.getElementById("loadingOverlay").classList.remove("show"),350);
   renderCards();
 }
@@ -555,9 +560,10 @@ async function verifyTelegramAndInitialize(){
     const initData=auth.initData;
 
     // Telegram dışındaki Chrome/Safari'de WebApp nesnesi bulunsa bile initData boş olur.
-    // initData yoksa normal web/mobil tarayıcı girişi olarak devam et.
+    // Normal web/mobil tarayıcıda initData bulunmaz. Sayfa açılır,
+    // ancak kullanıcı kimliği doğrulanamadığı için ürün araması kapalı kalır.
     if(!initData){
-      telegramVerified=true;
+      telegramVerified=false;
       window.kisakodTelegramDogrulandi=false;
       await initialize();
       return;
