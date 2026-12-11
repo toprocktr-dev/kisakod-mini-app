@@ -118,7 +118,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.6</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.7</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -578,6 +578,13 @@ const initData=auth.initData;;
 
     // Telegram dışından açılmasına izin verme.
     if(!initData){
+     console.log("MINI ENV TELEGRAM KONTROL", {
+  telegramVar: !!window.Telegram,
+  webApp: !!webApp,
+  platform: webApp ? webApp.platform : "yok",
+  initDataUzunluk: initData ? initData.length : 0,
+  api: TELEGRAM_AUTH_API_URL
+});
       showAuthError(
         "Telegram girişi gerekli",
         "Mini Env yalnızca KısaKod PLUS botundaki Mini App üzerinden kullanılabilir."
