@@ -233,7 +233,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="scanner-hint">Ürün QR kodunu veya barkodunu kamera alanına gösterin.</div>
 </div>
 <script>
-const API_URL="https://script.google.com/macros/s/AKfycby45vJQ-vK8zvIkmiX1nuIQf9SY3me6hJNwVxlsFT0x_si2HpOjwvHRuSuSZSZfMTmK/exec";
+const API_URL="https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 // Yalnızca Telegram doğrulaması için index.html dosyasındaki API adresi.
 const TELEGRAM_AUTH_API_URL="https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 // Telegram nesnesi sonradan yüklenebileceği için her kontrolde güncel nesneyi al.
@@ -294,7 +294,7 @@ async function searchProduct(scannedCode){
   document.getElementById("loadingOverlay").classList.add("show");
   setStatus("Ürün aranıyor...");
   try{
-    const url=API_URL+"?func=URUN_ARA&aranan="+encodeURIComponent(code)+"&_="+Date.now();
+    const url=API_URL+"?func=MINI_ENV_URUN_ARA&aranan="+encodeURIComponent(code)+"&_="+Date.now();
     const res=await fetch(url,{method:"GET",cache:"no-store"});
     if(!res.ok) throw new Error("Ürün API bağlantı hatası (HTTP "+res.status+").");
     const payload=await res.json();
