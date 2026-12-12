@@ -177,7 +177,7 @@ img {
     </div>
     <a href="anasayfa.html">⌂ Ana sayfaya dön</a>
     <a href="index-kodular.html">🛍️ Aktüel Ürünler</a>
-    <a href="afis-arama.html" class="active">🖼️ Aktüel Afişler</a>
+    <a href="afis_arama2.html" class="active">🖼️ Aktüel Afişler</a>
     <a href="eve-teslim-urunler.html">🚚 Eve Teslim Ürünler</a>
   </nav>
 
@@ -210,6 +210,30 @@ img {
   </section>
 
   <script>
+
+    // Ortak mağaza menüsü
+    function toggleAktuelMenu() {
+      const menu = document.getElementById('sideMenu');
+      const backdrop = document.getElementById('aktuelMenuBackdrop');
+      const button = document.getElementById('aktuelMenuToggle');
+      if (!menu || !backdrop) return;
+      const willOpen = !menu.classList.contains('open');
+      menu.classList.toggle('open', willOpen);
+      backdrop.classList.toggle('open', willOpen);
+      document.body.classList.toggle('menu-open', willOpen);
+      if (button) button.setAttribute('aria-expanded', String(willOpen));
+    }
+
+    function closeAktuelMenu() {
+      const menu = document.getElementById('sideMenu');
+      const backdrop = document.getElementById('aktuelMenuBackdrop');
+      const button = document.getElementById('aktuelMenuToggle');
+      if (menu) menu.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('open');
+      document.body.classList.remove('menu-open');
+      if (button) button.setAttribute('aria-expanded', 'false');
+    }
+
     const API_URL = 'https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec';
     const API_FUNCTION = 'READ_AFISLER_DRIVE';
 
@@ -399,17 +423,22 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
 
 
     try { searchInput.value = localStorage.getItem(POSTER_SEARCH_KEY) || ''; } catch (e) {}
+    let noticeHideTimer = null;
     searchInput.addEventListener('input', () => {
-  try { localStorage.setItem(POSTER_SEARCH_KEY, searchInput.value); } catch (e) {}
-  clearTimeout(searchTimer);
+      try { localStorage.setItem(POSTER_SEARCH_KEY, searchInput.value); } catch (e) {}
+      clearTimeout(searchTimer);
+      clearTimeout(noticeHideTimer);
 
-  searchNotice.classList.add('show');
+      // Kısa bildirim: arama başlarken göster, sonuçlar hazırlanırken açık tut.
+      searchNotice.classList.add('show');
 
-  searchTimer = setTimeout(() => {
-    applySearch();
-    searchNotice.classList.remove('show');
-  }, 1500);
-});
+      searchTimer = setTimeout(() => {
+        applySearch();
+        noticeHideTimer = setTimeout(() => {
+          searchNotice.classList.remove('show');
+        }, 450);
+      }, 180);
+    });
     document.getElementById('closeViewer').addEventListener('click', closeViewer);
     document.getElementById('prevBtn').addEventListener('click', () => moveImage(-1));
     document.getElementById('nextBtn').addEventListener('click', () => moveImage(1));
