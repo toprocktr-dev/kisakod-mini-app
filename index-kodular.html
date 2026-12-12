@@ -591,7 +591,7 @@ img {
   <div class="menu-heading"><span>MAĞAZA ASİSTANI MENÜSÜ</span><button class="menu-close" type="button" aria-label="Menüyü kapat" onclick="closeAktuelMenu()">×</button></div>
   <a href="anasayfa.html">⌂ Ana sayfaya dön</a>
   <a href="index-kodular.html" class="active">🛍️ Aktüel Ürünler</a>
-  <a href="afis-arama2.html">🖼️ Aktüel Afişler</a>
+  <a href="afis_arama2.html">🖼️ Aktüel Afişler</a>
   <a href="eve-teslim-urunler.html">🚚 Eve Teslim Ürünler</a>
 </nav>
 
@@ -787,8 +787,8 @@ function favoriDegistir(urun) {
     favoriUrunler.splice(mevcutIndex, 1);
   } else {
     // En fazla 10 favori ürün eklenebilir.
-    if (favoriUrunler.length >= 10) {
-      alert("⭐ En fazla 10 ürün favorilere ekleyebilirsiniz.");
+    if (favoriUrunler.length >= 50) {
+      alert("⭐ En fazla 50 ürün favorilere ekleyebilirsiniz.");
       return;
     }
 
@@ -908,7 +908,43 @@ async function urunleriYukle() {
     });
 
     urunVerisiHazir = true;
-    status.textContent = tumUrunVerisi.length.toLocaleString("tr-TR") + " ürün yüklendi. Aramaya hazır.";
+
+    // Ürünler arasındaki en ileri satış/yükleme tarihini bul.
+    function urunTarihiniCoz(tarihMetni) {
+      const deger = String(tarihMetni || "").trim();
+      if (!deger) return null;
+
+      // GG.AA.YYYY veya GG/AA/YYYY
+      let eslesme = deger.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
+      if (eslesme) {
+        const tarih = new Date(Number(eslesme[3]), Number(eslesme[2]) - 1, Number(eslesme[1]));
+        return Number.isNaN(tarih.getTime()) ? null : tarih;
+      }
+
+      // YYYY-AA-GG veya ISO tarih/saat
+      eslesme = deger.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (eslesme) {
+        const tarih = new Date(Number(eslesme[1]), Number(eslesme[2]) - 1, Number(eslesme[3]));
+        return Number.isNaN(tarih.getTime()) ? null : tarih;
+      }
+
+      const tarih = new Date(deger);
+      return Number.isNaN(tarih.getTime()) ? null : tarih;
+    }
+
+    const tarihler = tumUrunVerisi
+      .map(urun => urunTarihiniCoz(urun.tarih))
+      .filter(Boolean);
+
+    if (tarihler.length) {
+      const enSonTarih = new Date(Math.max(...tarihler.map(tarih => tarih.getTime())));
+      const tarihYazisi = enSonTarih.toLocaleDateString("tr-TR", {
+        day: "2-digit", month: "2-digit", year: "numeric"
+      });
+      status.textContent = "Son yüklenen ürün tarihi: " + tarihYazisi;
+    } else {
+      status.textContent = "Ürün tarihi bulunamadı.";
+    }
   } catch (error) {
     console.error("Ürün yükleme hatası:", error);
     status.textContent = "❌ Ürünler yüklenemedi.";
