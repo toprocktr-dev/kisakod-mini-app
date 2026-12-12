@@ -117,7 +117,7 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <div class="header-inner">
   <div class="brand-row">
    <button class="menu hamburger-btn" id="menuBtn" type="button" aria-label="Ana menüyü aç" title="Menü">☰</button>
-   <div class="brand">Mini Env <span class="version">v.1.7.8</span></div>
+   <div class="brand">Mini Env <span class="version">v.1.7.9</span></div>
    <button class="overflow-btn" id="overflowBtn" type="button" aria-label="Diğer işlemler" title="Diğer işlemler">⋮</button>
   </div>
   <div class="search-row">
@@ -133,15 +133,15 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  <button class="drawer-action" id="movementBtn" type="button">Hareket kodları</button>
  <button class="drawer-action" id="deleteAllBtn" type="button">Tüm tabloyu sil</button>
 </aside>
-<main><section class="cards" id="cards"><div class="empty">Ürün listesi yükleniyor...</div></section></main>
+<main><section class="cards" id="cards"><div class="empty">Sayfa hazırlanıyor...</div></section></main>
 
-<!-- Uygulama açılışında ürünleri indiren notifier -->
+<!-- Uygulama açılışında sayfa hazırlık bildirimi -->
 <div class="overlay show" id="loadingOverlay" aria-modal="true" role="dialog">
  <div class="dialog loading-dialog">
   <div class="spinner" id="loadingSpinner"></div>
-  <div class="loading-title" id="loadingTitle">Ürünler yükleniyor</div>
-  <div class="loading-text" id="loadingText">Ürün aramaya hazırlanıyor. Lütfen bekleyin.</div>
-  <div class="progress"><span id="progressBar"></span></div>
+  <div class="loading-title" id="loadingTitle">Sayfa hazırlanıyor</div>
+  <div class="loading-text" id="loadingText">Çok kısa bir süre beklemeniz gerekecek.</div>
+  <div class="progress" style="display:none"><span id="progressBar"></span></div>
  </div>
 </div>
 
@@ -237,7 +237,7 @@ const DB_NAME="KISAKOD_MINI_ENV_DB";
 const DB_VERSION=1;
 const STORE_NAME="urunler";
 const CACHE_META_KEY="urun_cache_guncelleme";
-const PAGE_LIMIT=2000;
+const PAGE_LIMIT=100000;
 const CACHE_MAX_AGE=24*60*60*1000;
 let dbPromise=null;
 const RECORDS_KEY="mini_env_cards_v2";
@@ -302,60 +302,65 @@ function setSearchEnabled(enabled){
  document.getElementById("cameraBtn").disabled=!enabled;
 }
 async function downloadAllProducts(){
- let page=1,totalPages=1,total=0,downloaded=0;
- do{
-  loading("Ürünler indiriliyor",`Ürün listesi alınıyor. Sayfa ${page}/${totalPages}`,totalPages?Math.round((page-1)/totalPages*100):0);
-  const url=API_URL+"?func=TUM_URUNLER&sayfa="+page+"&limit="+PAGE_LIMIT+"&_="+Date.now();
-  const response=await fetch(url,{method:"GET",cache:"no-store"});
-  if(!response.ok)throw new Error("Ürün listesi API bağlantı hatası (HTTP "+response.status+").");
-  const payload=await response.json();
-  if(payload.durum!=="basarili"||!Array.isArray(payload.veri))throw new Error(payload.mesaj||"Ürün listesi API yanıtı geçersiz.");
-  total=Number(payload.toplam||0);
-  totalPages=Math.max(1,Number(payload.toplamSayfa||1));
-  await saveProductPage(payload.veri);
-  downloaded+=payload.veri.length;
-  page++;
-  loading("Ürünler indiriliyor",`${downloaded.toLocaleString("tr-TR")} / ${total.toLocaleString("tr-TR")} ürün kaydedildi.`,Math.min(99,Math.round((page-1)/totalPages*100)));
- }while(page<=totalPages);
+ // Ürün kataloğu tek JSON yanıtı olarak alınır.
+ loading("Sayfa hazırlanıyor","Çok kısa bir süre beklemeniz gerekecek.",0);
+ const url=API_URL+"?func=TUM_URUNLER&sayfa=1&limit="+PAGE_LIMIT+"&_="+Date.now();
+ const response=await fetch(url,{method:"GET",cache:"no-store"});
+ if(!response.ok)throw new Error("Ürün listesi bağlantı hatası (HTTP "+response.status+").");
+ const payload=await response.json();
+ if(payload.durum!=="basarili"||!Array.isArray(payload.veri))throw new Error(payload.mesaj||"Ürün listesi yanıtı geçersiz.");
+ if(Number(payload.toplamSayfa||1)>1)throw new Error("Ürün listesi servisi hâlâ sayfalı yanıt veriyor. API tarafında tek JSON yanıtı etkinleştirilmeli.");
+ const db=await openProductDB();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE_NAME,"readwrite");
+  const store=tx.objectStore(STORE_NAME);
+  store.clear();
+  payload.veri.forEach(row=>{
+   let code=normalizeCode(row.KOD);
+   if(/^\d+$/.test(code)&&code.length<=7)code=code.padStart(7,"0");
+   if(code)store.put({KOD:code,ACIKLAMA:String(row.ACIKLAMA||"").trim(),BARKOD:String(row.BARKOD||"").trim()});
+  });
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error||new Error("Ürün kataloğu cihaz hafızasına kaydedilemedi."));
+ });
  localStorage.setItem(CACHE_META_KEY,String(Date.now()));
  productRows=await getCachedProducts();
- return downloaded;
+ return productRows.length;
 }
 async function initialize(){
  const input=document.getElementById("codeInput");
  try{
-  loading("Yerel hafıza kontrol ediliyor","Daha önce kaydedilen ürünler aranıyor.",5);
+  loading("Sayfa hazırlanıyor","Çok kısa bir süre beklemeniz gerekecek.",0);
   productRows=await getCachedProducts();
   if(productRows.length){
    setSearchEnabled(true);
-   setStatus(`${productRows.length.toLocaleString("tr-TR")} ürün cihaz hafızasından hazır.`,"ok");
-   loading("Ürünler hazır","Ürünler cihaz hafızasından yüklendi.",100);
+   setStatus("Sayfa hazır.","ok");
    renderCards();
    document.getElementById("loadingOverlay").classList.remove("show");
    const last=Number(localStorage.getItem(CACHE_META_KEY)||0);
    if(Date.now()-last>CACHE_MAX_AGE){
-    try{
-     document.getElementById("loadingOverlay").classList.add("show");
-     const count=await downloadAllProducts();
-     setStatus(`${count.toLocaleString("tr-TR")} ürün güncellendi.`,"ok");
-    }catch(err){console.warn("Arka plan ürün güncellemesi:",err);setStatus("Yerel ürün listesi kullanılıyor. Güncelleme yapılamadı.","error");}
-    finally{document.getElementById("loadingOverlay").classList.remove("show");}
+    // Mevcut katalog kullanılmaya devam eder; güncelleme kullanıcıyı bekletmeden yapılır.
+    downloadAllProducts().then(count=>{
+     setStatus("Sayfa hazır.","ok");
+     renderCards();
+    }).catch(err=>console.warn("Arka plandaki katalog güncellemesi:",err));
    }
   }else{
    setSearchEnabled(false);
    document.getElementById("loadingOverlay").classList.add("show");
    const count=await downloadAllProducts();
    setSearchEnabled(true);
-   setStatus(`${count.toLocaleString("tr-TR")} ürün indirildi ve cihaz hafızasına kaydedildi.`,"ok");
-   loading("Ürünler hazır","Ürün araması yapabilirsiniz.",100);
+   setStatus("Sayfa hazır.","ok");
+   loading("Sayfa hazır","Ürün araması yapabilirsiniz.",100);
+   renderCards();
    input.focus();
-   setTimeout(()=>document.getElementById("loadingOverlay").classList.remove("show"),450);
+   setTimeout(()=>document.getElementById("loadingOverlay").classList.remove("show"),350);
   }
  }catch(err){
   console.error(err);
   setSearchEnabled(productRows.length>0);
-  loading("Ürün listesi yüklenemedi",err.message,0);
-  setStatus("Ürün listesi alınamadı: "+err.message,"error");
+  loading("Sayfa hazırlanamadı","Bağlantı kurulamadı. Lütfen tekrar deneyin.",0);
+  setStatus("Sayfa hazırlanamadı. İnternet bağlantınızı kontrol edin.","error");
  }
  renderCards();
 }
@@ -381,7 +386,7 @@ async function searchProduct(scannedCode){
  button.disabled=true;input.disabled=true;document.getElementById("cameraBtn").disabled=true;
  document.getElementById("loadingSpinner").style.display="block";
  document.getElementById("progressBar").parentElement.style.display="none";
- loading("Ürünler aranıyor","Ürün cihazın yerel hafızasında aranıyor.",0);
+ loading("Ürünler aranıyor","Ürün aranıyor.",0);
  document.getElementById("loadingOverlay").classList.add("show");setStatus("Ürün aranıyor...");
  try{
   let found=findLocalProduct(code);
