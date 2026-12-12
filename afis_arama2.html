@@ -10,7 +10,35 @@
     *{box-sizing:border-box}
     html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
     body{padding-bottom:env(safe-area-inset-bottom)}
-    .top-area{position:sticky;top:0;z-index:5;background:rgba(244,245,247,.96);backdrop-filter:blur(12px);padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+
+    /* KısaKod PLUS ortak üst başlık ve mağaza menüsü */
+    .app-header{
+      position:sticky;top:0;z-index:10;
+      background:#172b3a;color:#fff;
+      padding:10px 12px 12px;
+      border-bottom:1px solid #0f202c;
+    }
+    .app-header-top{display:flex;align-items:center;gap:12px;min-height:42px}
+    .app-menu-toggle{
+      width:42px;height:42px;flex:0 0 42px;
+      border:1px solid #ffffff55;border-radius:9px;
+      background:#ffffff12;color:#fff;font-size:23px;
+      cursor:pointer;display:grid;place-items:center;
+    }
+    .app-title{flex:1;text-align:left;font-size:19px;font-weight:bold;margin:0}
+    .app-version{font-size:10px;font-weight:normal;color:#999;margin-left:5px;vertical-align:bottom}
+    .menu-backdrop{position:fixed;inset:0;background:#07132180;z-index:1000;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+    .menu-backdrop.open{opacity:1;visibility:visible}
+    #sideMenu{position:fixed;z-index:1001;top:0;bottom:0;left:0;width:min(82vw,310px);padding:18px 14px;background:#fff;box-shadow:8px 0 28px #00000030;display:flex;flex-direction:column;gap:9px;transform:translateX(-105%);transition:transform .26s cubic-bezier(.2,.75,.25,1);overflow-y:auto}
+    #sideMenu.open{transform:translateX(0)}
+    .menu-heading{display:flex;align-items:center;justify-content:space-between;padding:5px 3px 15px;margin-bottom:5px;border-bottom:1px solid #e2e8ed;color:#263746;font-weight:800;font-size:14px}
+    .menu-close{border:0;background:#edf1f4;color:#263746;border-radius:8px;width:34px;height:34px;font-size:21px;cursor:pointer}
+    #sideMenu a{min-height:49px;padding:15px 12px;border:1px solid #d5dde4;border-radius:9px;background:#f2f5f7;color:#263746;font-size:13px;font-weight:700;text-align:left;text-decoration:none}
+    #sideMenu a.active{background:#16834b;border-color:#11683b;color:#fff}
+    body.menu-open{overflow:hidden}
+    .top-area{top:64px}
+
+    .top-area{position:sticky;top:64px;z-index:5;background:rgba(244,245,247,.96);backdrop-filter:blur(12px);padding:14px 14px 10px;border-bottom:1px solid var(--line)}
     .search-wrap{height:54px;background:#fff;border:1.5px solid #cbd1d9;border-radius:17px;display:flex;align-items:center;gap:11px;padding:0 15px;box-shadow:0 2px 8px rgba(25,35,50,.04)}
     .search-icon{width:21px;height:21px;flex:0 0 auto;color:#78818d}
     #searchInput{width:100%;border:0;outline:0;background:transparent;font-size:15px;color:var(--ink);min-width:0}
@@ -133,6 +161,26 @@ img {
   </style>
 </head>
 <body>
+
+  <header class="app-header">
+    <div class="app-header-top">
+      <button class="app-menu-toggle" id="aktuelMenuToggle" type="button"
+        aria-label="Menüyü aç" aria-expanded="false" onclick="toggleAktuelMenu()">☰</button>
+      <div class="app-title">🔎 KısaKod PLUS <span class="app-version">v.1.5.1</span></div>
+    </div>
+  </header>
+  <div class="menu-backdrop" id="aktuelMenuBackdrop" onclick="closeAktuelMenu()"></div>
+  <nav id="sideMenu" aria-label="Mağaza Asistanı menüsü">
+    <div class="menu-heading">
+      <span>MAĞAZA ASİSTANI MENÜSÜ</span>
+      <button class="menu-close" type="button" aria-label="Menüyü kapat" onclick="closeAktuelMenu()">×</button>
+    </div>
+    <a href="anasayfa.html">⌂ Ana sayfaya dön</a>
+    <a href="index-kodular.html">🛍️ Aktüel Ürünler</a>
+    <a href="afis-arama.html" class="active">🖼️ Aktüel Afişler</a>
+    <a href="eve-teslim-urunler.html">🚚 Eve Teslim Ürünler</a>
+  </nav>
+
   <header class="top-area">
     <div class="search-wrap">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -294,29 +342,65 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
       document.body.style.overflow = '';
     }
 
+    const POSTER_CACHE_KEY = 'kisakod_afisler_cache_v1';
+    const POSTER_SEARCH_KEY = 'kisakod_afis_arama_son_v1';
+
+    function readPosterCache() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || 'null');
+        if (!saved || !Array.isArray(saved.items)) return null;
+        return saved;
+      } catch (e) {
+        console.warn('Afiş önbelleği okunamadı:', e);
+        return null;
+      }
+    }
+
+    function savePosterCache(items) {
+      try {
+        localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items }));
+      } catch (e) {
+        console.warn('Afiş önbelleği kaydedilemedi:', e);
+      }
+    }
+
     async function loadPosters() {
+      // Önce cihazdaki kayıtlı afişleri göster; internet beklenmez.
+      const cached = readPosterCache();
+      if (cached && cached.items.length) {
+        allPosters = cached.items;
+        applySearch();
+        posterCount.title = 'Cihaz hafızasındaki afişler';
+      }
+
       try {
         const response = await fetch(`${API_URL}?func=${encodeURIComponent(API_FUNCTION)}`, { method: 'GET', cache: 'no-store' });
         if (!response.ok) throw new Error(`Sunucu yanıtı: ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error('API beklenen liste biçiminde veri döndürmedi.');
         // İlk satır sütun başlıklarıdır; afiş kaydı olarak kullanılmaz.
-        const rows = data.slice(1);
-        allPosters = makeGroups(rows);
-        if (!allPosters.length) {
-          posterCount.textContent = '0';
-          grid.innerHTML = '<div class="state"><strong>Afiş bulunamadı</strong>API bağlantısı kuruldu ancak görüntülenecek geçerli kayıt gelmedi.</div>';
-          return;
-        }
-        renderGroups(allPosters.slice(0, 10));
+        const freshPosters = makeGroups(data.slice(1));
+        if (!freshPosters.length) throw new Error('API geçerli afiş kaydı döndürmedi.');
+        allPosters = freshPosters;
+        savePosterCache(allPosters);
+        applySearch();
+        posterCount.title = 'Güncel afişler';
       } catch (error) {
         console.error('Afiş yükleme hatası:', error);
-        posterCount.textContent = '—';
-        grid.innerHTML = '<div class="state"><strong>Afişler yüklenemedi</strong>Bağlantı veya API yanıtı kontrol edilemedi. Sayfayı yenileyip tekrar deneyin.<br><small style="display:block;margin-top:8px">' + escapeHtml(error.message) + '</small></div>';
+        if (allPosters.length) {
+          applySearch();
+          posterCount.title = 'Cihaz hafızasındaki kayıtlar gösteriliyor';
+        } else {
+          posterCount.textContent = '—';
+          grid.innerHTML = '<div class="state"><strong>Afişler yüklenemedi</strong>İnternet bağlantısı yok ve cihazda kayıtlı afiş bulunamadı.<br><small style="display:block;margin-top:8px">' + escapeHtml(error.message) + '</small></div>';
+        }
       }
     }
 
+
+    try { searchInput.value = localStorage.getItem(POSTER_SEARCH_KEY) || ''; } catch (e) {}
     searchInput.addEventListener('input', () => {
+  try { localStorage.setItem(POSTER_SEARCH_KEY, searchInput.value); } catch (e) {}
   clearTimeout(searchTimer);
 
   searchNotice.classList.add('show');
