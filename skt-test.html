@@ -9,32 +9,78 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  padding: 18px;
   font-family: Arial, sans-serif;
   background: #f2f4f7;
-  padding: 20px;
   color: #222;
 }
+
 .box {
-  background: white;
+  max-width: 520px;
+  margin: 0 auto;
   padding: 20px;
-  border-radius: 12px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 3px 14px rgba(0,0,0,.07);
 }
+
+h3 {
+  margin: 0 0 10px;
+}
+
+#durum {
+  padding: 11px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-size: 14px;
+}
+
 button {
   width: 100%;
   padding: 14px;
+  margin-top: 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: #1688e8;
   color: white;
-  font-size: 16px;
-  margin-top: 15px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
 }
+
+button.secondary {
+  background: #475569;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
 #sonuc {
-  margin-top: 15px;
+  margin-top: 16px;
+  padding: 12px;
+  min-height: 55px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   font-size: 13px;
+  line-height: 1.5;
+}
+
+.note {
+  margin-top: 14px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
 }
 </style>
 </head>
@@ -42,56 +88,147 @@ button {
 <body>
 
 <div class="box">
+
   <h3>SKT API Bağlantı Testi</h3>
-  <p id="durum">Telegram oturumu kontrol ediliyor...</p>
-  <button onclick="urunleriListele()">API TEST ET</button>
-  <div id="sonuc"></div>
+
+  <p id="durum">
+    Telegram oturumu kontrol ediliyor...
+  </p>
+
+  <button id="ekleBtn" onclick="testUrunEkle()">
+    TEST ÜRÜNÜ EKLE
+  </button>
+
+  <button class="secondary"
+          id="listeleBtn"
+          onclick="urunleriListele()">
+    KAYITLARIMI LİSTELE
+  </button>
+
+  <div id="sonuc">
+    Test sonucu burada görüntülenecek.
+  </div>
+
+  <div class="note">
+    Bu sayfa yalnızca SKT API testleri içindir.
+    Ürün ekleme butonuna her basışta yeni bir test kaydı
+    oluşturulabilir. Aynı testi tekrar tekrar çalıştırmayın.
+    Sayfayı Telegram Mini App içinden açın.
+  </div>
+
 </div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 
-const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+// API ADRESİ
+const API_URL =
+"https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 
-function urunleriListele() {
-  const initData = tg.initData;
+// TELEGRAM
+const tg = window.Telegram && window.Telegram.WebApp;
 
-  if (!initData) {
-    document.getElementById("sonuc").textContent =
-      "HATA: Telegram initData alınamadı. Sayfayı Telegram Mini App içinden aç.";
-    return;
-  }
-
-  document.getElementById("sonuc").textContent =
-    "API isteği gönderiliyor...";
-
-  fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/plain;charset=UTF-8"
-    },
-    body: JSON.stringify({
-      action: "SKT_URUN_LISTELE",
-      initData: initData
-    })
-  })
-  .then(response => response.json())
-  .then(data => {
-    document.getElementById("sonuc").textContent =
-      JSON.stringify(data, null, 2);
-  })
-  .catch(error => {
-    document.getElementById("sonuc").textContent =
-      "API BAĞLANTI HATASI:\n" + error.message;
-  });
+if (tg) {
+  tg.ready();
+  tg.expand();
 }
 
-document.getElementById("durum").textContent =
-  tg.initData
-    ? "Telegram oturumu alındı."
-    : "Telegram oturumu bulunamadı.";
+const durumEl = document.getElementById("durum");
+const sonucEl = document.getElementById("sonuc");
+
+durumEl.textContent =
+  tg && tg.initData
+    ? "Telegram oturumu alındı. API testine hazırsınız."
+    : "Telegram oturumu bulunamadı. Bu sayfayı Telegram Mini App içinden açın.";
+
+
+// ORTAK API İSTEĞİ
+async function apiIstek(govde, butonId) {
+
+  const buton = document.getElementById(butonId);
+  const initData = tg && tg.initData;
+
+  if (!initData) {
+    sonucEl.textContent =
+      "HATA: Telegram initData alınamadı.";
+    return null;
+  }
+
+  buton.disabled = true;
+
+  try {
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+
+      body: JSON.stringify({
+        ...govde,
+        initData: initData
+      })
+    });
+
+    const data = await response.json();
+
+    sonucEl.textContent =
+      JSON.stringify(data, null, 2);
+
+    return data;
+
+  } catch (error) {
+
+    sonucEl.textContent =
+      "API BAĞLANTI HATASI:\n" + error.message;
+
+    return null;
+
+  } finally {
+
+    buton.disabled = false;
+
+  }
+}
+
+
+// TEST ÜRÜNÜ EKLE
+function testUrunEkle() {
+
+  sonucEl.textContent =
+    "Test ürünü ekleniyor...";
+
+  apiIstek({
+
+    action: "SKT_URUN_EKLE",
+
+    urun: {
+      urunKodu: "TEST-SKT-001",
+      urunAdi: "TEST ÜRÜNÜ",
+      miktar: 1,
+      sktTarihi: "2027-12-31",
+      aciklama: "SKT sistem test kaydı"
+    }
+
+  }, "ekleBtn");
+
+}
+
+
+// KULLANICININ KAYITLARINI LİSTELE
+function urunleriListele() {
+
+  sonucEl.textContent =
+    "Kayıtlarınız getiriliyor...";
+
+  apiIstek({
+
+    action: "SKT_URUN_LISTELE"
+
+  }, "listeleBtn");
+
+}
+
 </script>
 
 </body>
