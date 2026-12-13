@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKT API Test</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f4f7;
+  padding: 20px;
+  color: #222;
+}
+.box {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+}
+button {
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #1688e8;
+  color: white;
+  font-size: 16px;
+  margin-top: 15px;
+}
+#sonuc {
+  margin-top: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+  <h3>SKT API Bağlantı Testi</h3>
+  <p id="durum">Telegram oturumu kontrol ediliyor...</p>
+  <button onclick="urunleriListele()">API TEST ET</button>
+  <div id="sonuc"></div>
+</div>
+
+<script>
+const API_URL = "BURAYA_MEVCUT_API_ADRESINI_YAPISTIR";
+
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+function urunleriListele() {
+  const initData = tg.initData;
+
+  if (!initData) {
+    document.getElementById("sonuc").textContent =
+      "HATA: Telegram initData alınamadı. Sayfayı Telegram Mini App içinden aç.";
+    return;
+  }
+
+  document.getElementById("sonuc").textContent =
+    "API isteği gönderiliyor...";
+
+  fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+    body: JSON.stringify({
+      action: "SKT_URUN_LISTELE",
+      initData: initData
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    document.getElementById("sonuc").textContent =
+      JSON.stringify(data, null, 2);
+  })
+  .catch(error => {
+    document.getElementById("sonuc").textContent =
+      "API BAĞLANTI HATASI:\n" + error.message;
+  });
+}
+
+document.getElementById("durum").textContent =
+  tg.initData
+    ? "Telegram oturumu alındı."
+    : "Telegram oturumu bulunamadı.";
+</script>
+
+</body>
+</html>
