@@ -109,6 +109,13 @@ button:disabled {
         onclick="testUrunGuncelle()">
   TEST ÜRÜNÜ GÜNCELLE
 </button>
+
+<button class="secondary"
+        id="silBtn"
+        onclick="testUrunSil()">
+  TEST ÜRÜNÜ SİL
+</button>
+  
   <div id="sonuc">
     Test sonucu burada görüntülenecek.
   </div>
@@ -252,6 +259,19 @@ function testUrunGuncelle() {
     }
 
   }, "guncelleBtn");
+
+}
+  function testUrunSil() {
+
+  sonucEl.textContent = "Test ürünü siliniyor...";
+
+  apiIstek({
+
+    action: "SKT_URUN_SIL",
+
+    kayitId: "7ec65dc7-0b04-4fce-87b8-a2a73985e636"
+
+  }, "silBtn");
 
 }
 </script>
