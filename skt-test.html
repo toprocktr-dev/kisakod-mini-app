@@ -104,7 +104,11 @@ button:disabled {
           onclick="urunleriListele()">
     KAYITLARIMI LİSTELE
   </button>
-
+<button class="secondary"
+        id="guncelleBtn"
+        onclick="testUrunGuncelle()">
+  TEST ÜRÜNÜ GÜNCELLE
+</button>
   <div id="sonuc">
     Test sonucu burada görüntülenecek.
   </div>
@@ -228,7 +232,28 @@ function urunleriListele() {
   }, "listeleBtn");
 
 }
+function testUrunGuncelle() {
 
+  sonucEl.textContent =
+    "Test ürünü güncelleniyor...";
+
+  apiIstek({
+
+    action: "SKT_URUN_GUNCELLE",
+
+    kayitId: "7ec65dc7-0b04-4fce-87b8-a2a73985e636",
+
+    urun: {
+      urunKodu: "TEST-SKT-001",
+      urunAdi: "TEST ÜRÜNÜ",
+      miktar: 5,
+      sktTarihi: "2027-12-31",
+      aciklama: "SKT güncelleme testi"
+    }
+
+  }, "guncelleBtn");
+
+}
 </script>
 
 </body>
