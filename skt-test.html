@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SKT API Test</title>
+<title>KısaKod PLUS - SKT Takip</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -15,36 +15,115 @@
 
 body {
   margin: 0;
-  padding: 18px;
-  font-family: Arial, sans-serif;
-  background: #f2f4f7;
-  color: #222;
-}
-
-.box {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 20px;
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 3px 14px rgba(0,0,0,.07);
-}
-
-h3 {
-  margin: 0 0 10px;
-}
-
-#durum {
-  padding: 11px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  font-size: 14px;
-}
-
-button {
-  width: 100%;
   padding: 14px;
-  margin-top: 12px;
+  font-family: Arial, sans-serif;
+  background: #f3f5f8;
+  color: #202938;
+}
+
+.container {
+  max-width: 650px;
+  margin: auto;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.header small {
+  color: #64748b;
+}
+
+.refresh {
+  border: 0;
+  background: #e2e8f0;
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.stat {
+  background: white;
+  border-radius: 12px;
+  padding: 14px 8px;
+  text-align: center;
+  box-shadow: 0 2px 7px rgba(0,0,0,.04);
+}
+
+.stat strong {
+  display: block;
+  font-size: 23px;
+  margin-bottom: 5px;
+}
+
+.stat span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.panel {
+  background: white;
+  padding: 16px;
+  border-radius: 13px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.04);
+}
+
+.panel h3 {
+  margin: 0 0 15px;
+  font-size: 17px;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  background: white;
+  color: #202938;
+}
+
+input:focus, textarea:focus {
+  border-color: #1688e8;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 65px;
+}
+
+.btn {
+  width: 100%;
+  padding: 13px;
   border: 0;
   border-radius: 9px;
   background: #1688e8;
@@ -54,88 +133,304 @@ button {
   cursor: pointer;
 }
 
-button.secondary {
-  background: #475569;
-}
-
-button:disabled {
+.btn:disabled {
   opacity: .6;
-  cursor: wait;
 }
 
-#sonuc {
-  margin-top: 16px;
-  padding: 12px;
-  min-height: 55px;
-  white-space: pre-wrap;
+.btn-cancel {
+  background: #64748b;
+  margin-top: 8px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 20px 2px 12px;
+}
+
+.section-title h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.product {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 11px;
+  border-left: 4px solid #16a34a;
+  box-shadow: 0 2px 7px rgba(0,0,0,.04);
+}
+
+.product.warning {
+  border-left-color: #f59e0b;
+}
+
+.product.danger {
+  border-left-color: #dc2626;
+}
+
+.product.expired {
+  border-left-color: #64748b;
+}
+
+.product-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.product h4 {
+  margin: 0 0 6px;
+  font-size: 16px;
   overflow-wrap: anywhere;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  font-size: 13px;
-  line-height: 1.5;
 }
 
-.note {
-  margin-top: 14px;
+.product-code {
   color: #64748b;
   font-size: 12px;
-  line-height: 1.45;
+}
+
+.status {
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.warning .status {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.danger .status {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.expired .status {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.product-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 13px;
+  font-size: 13px;
+}
+
+.product-note {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #edf0f3;
+  color: #64748b;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.actions button {
+  flex: 1;
+  padding: 9px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-btn {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.delete-btn {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.empty {
+  background: white;
+  padding: 28px 15px;
+  border-radius: 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+#bildirim {
+  display: none;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+#bildirim.success {
+  display: block;
+  background: #dcfce7;
+  color: #166534;
+}
+
+#bildirim.error {
+  display: block;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.footer {
+  text-align: center;
+  padding: 18px 0 8px;
+  color: #94a3b8;
+  font-size: 11px;
 }
 </style>
 </head>
 
 <body>
 
-<div class="box">
+<div class="container">
 
-  <h3>SKT API Bağlantı Testi</h3>
+  <div class="header">
+    <div>
+      <h2>📅 SKT TAKİP</h2>
+      <small>KısaKod PLUS</small>
+    </div>
 
-  <p id="durum">
-    Telegram oturumu kontrol ediliyor...
-  </p>
-
-  <button id="ekleBtn" onclick="testUrunEkle()">
-    TEST ÜRÜNÜ EKLE
-  </button>
-
-  <button class="secondary"
-          id="listeleBtn"
-          onclick="urunleriListele()">
-    KAYITLARIMI LİSTELE
-  </button>
-<button class="secondary"
-        id="guncelleBtn"
-        onclick="testUrunGuncelle()">
-  TEST ÜRÜNÜ GÜNCELLE
-</button>
-
-<button class="secondary"
-        id="silBtn"
-        onclick="testUrunSil()">
-  TEST ÜRÜNÜ SİL
-</button>
-  
-  <div id="sonuc">
-    Test sonucu burada görüntülenecek.
+    <button class="refresh" onclick="urunleriGetir()">↻</button>
   </div>
 
-  <div class="note">
-    Bu sayfa yalnızca SKT API testleri içindir.
-    Ürün ekleme butonuna her basışta yeni bir test kaydı
-    oluşturulabilir. Aynı testi tekrar tekrar çalıştırmayın.
-    Sayfayı Telegram Mini App içinden açın.
+  <div id="bildirim"></div>
+
+  <div class="stats">
+
+    <div class="stat">
+      <strong id="toplam">0</strong>
+      <span>Toplam ürün</span>
+    </div>
+
+    <div class="stat">
+      <strong id="yaklasan">0</strong>
+      <span>Yaklaşan SKT</span>
+    </div>
+
+    <div class="stat">
+      <strong id="gecmis">0</strong>
+      <span>Süresi geçmiş</span>
+    </div>
+
+  </div>
+
+  <div class="panel">
+
+    <h3 id="formBaslik">➕ Yeni Ürün Ekle</h3>
+
+    <form id="urunForm">
+
+      <div class="form-group">
+        <label>Ürün Kodu</label>
+        <input id="urunKodu"
+               type="text"
+               maxlength="100"
+               placeholder="Ürün kodunu girin"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label>Ürün Adı</label>
+        <input id="urunAdi"
+               type="text"
+               maxlength="200"
+               placeholder="Ürün adını girin"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label>Miktar</label>
+        <input id="miktar"
+               type="number"
+               min="0.01"
+               step="any"
+               placeholder="Miktar"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label>Son Kullanma Tarihi</label>
+        <input id="sktTarihi"
+               type="date"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label>Açıklama (İsteğe bağlı)</label>
+        <textarea id="aciklama"
+                  maxlength="500"
+                  placeholder="Açıklama..."></textarea>
+      </div>
+
+      <button class="btn" id="kaydetBtn" type="submit">
+        ÜRÜNÜ KAYDET
+      </button>
+
+      <button class="btn btn-cancel hidden"
+              id="iptalBtn"
+              type="button"
+              onclick="duzenlemeyiIptalEt()">
+        İPTAL
+      </button>
+
+    </form>
+
+  </div>
+
+  <div class="section-title">
+    <h3>📦 Kayıtlı Ürünler</h3>
+    <small id="urunSayisi">0 ürün</small>
+  </div>
+
+  <div id="urunListesi" class="loading">
+    Ürünler yükleniyor...
+  </div>
+
+  <div class="footer">
+    KısaKod PLUS · SKT Takip Sistemi
   </div>
 
 </div>
 
 <script>
 
-// API ADRESİ
+// =====================================
+// API VE TELEGRAM AYARLARI
+// =====================================
+
 const API_URL =
 "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 
-// TELEGRAM
 const tg = window.Telegram && window.Telegram.WebApp;
 
 if (tg) {
@@ -143,137 +438,603 @@ if (tg) {
   tg.expand();
 }
 
-const durumEl = document.getElementById("durum");
-const sonucEl = document.getElementById("sonuc");
-
-durumEl.textContent =
-  tg && tg.initData
-    ? "Telegram oturumu alındı. API testine hazırsınız."
-    : "Telegram oturumu bulunamadı. Bu sayfayı Telegram Mini App içinden açın.";
+let urunler = [];
+let duzenlenenKayitId = null;
+let istekDevamEdiyor = false;
 
 
-// ORTAK API İSTEĞİ
-async function apiIstek(govde, butonId) {
+// =====================================
+// BİLDİRİM MESAJI
+// =====================================
 
-  const buton = document.getElementById(butonId);
-  const initData = tg && tg.initData;
+function mesajGoster(mesaj, tur) {
 
-  if (!initData) {
-    sonucEl.textContent =
-      "HATA: Telegram initData alınamadı.";
-    return null;
+  const alan = document.getElementById("bildirim");
+
+  alan.className = tur;
+  alan.textContent = mesaj;
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+  setTimeout(() => {
+    alan.className = "";
+  }, 4000);
+
+}
+
+
+// =====================================
+// API İSTEĞİ
+// =====================================
+
+async function apiIstek(veri) {
+
+  if (!tg || !tg.initData) {
+    throw new Error(
+      "Telegram oturumu bulunamadı. Sayfayı Telegram Mini App içinden açın."
+    );
   }
 
-  buton.disabled = true;
+  const response = await fetch(API_URL, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+
+    body: JSON.stringify({
+
+      ...veri,
+
+      initData: tg.initData
+
+    })
+
+  });
+
+  const sonuc = await response.json();
+
+  if (!sonuc.basarili) {
+    throw new Error(sonuc.hata || "İşlem gerçekleştirilemedi.");
+  }
+
+  return sonuc;
+
+}
+
+
+// =====================================
+// TARİH HESAPLAMA
+// =====================================
+
+function tarihBilgisi(tarih) {
+
+  const parcalar = String(tarih).split("-");
+
+  if (parcalar.length !== 3) {
+    return {
+      kalan: null,
+      metin: "Tarih okunamadı",
+      sinif: "expired"
+    };
+  }
+
+  const yil = Number(parcalar[0]);
+  const ay = Number(parcalar[1]);
+  const gun = Number(parcalar[2]);
+
+  const skt = Date.UTC(yil, ay - 1, gun);
+
+  const simdi = new Date();
+
+  const bugun = Date.UTC(
+    simdi.getFullYear(),
+    simdi.getMonth(),
+    simdi.getDate()
+  );
+
+  const kalan = Math.round(
+    (skt - bugun) / 86400000
+  );
+
+  if (kalan < 0) {
+    return {
+      kalan,
+      metin: Math.abs(kalan) + " gün önce doldu",
+      sinif: "expired"
+    };
+  }
+
+  if (kalan === 0) {
+    return {
+      kalan,
+      metin: "BUGÜN SON GÜN",
+      sinif: "danger"
+    };
+  }
+
+  if (kalan <= 3) {
+    return {
+      kalan,
+      metin: kalan + " gün kaldı",
+      sinif: "danger"
+    };
+  }
+
+  if (kalan <= 7) {
+    return {
+      kalan,
+      metin: kalan + " gün kaldı",
+      sinif: "warning"
+    };
+  }
+
+  return {
+    kalan,
+    metin: kalan + " gün kaldı",
+    sinif: ""
+  };
+
+}
+
+
+// =====================================
+// TARİHİ GÖRÜNTÜLEME
+// =====================================
+
+function tarihiGoster(tarih) {
+
+  const p = String(tarih).split("-");
+
+  if (p.length !== 3) return tarih;
+
+  return p[2] + "." + p[1] + "." + p[0];
+
+}
+
+
+// =====================================
+// ÜRÜNLERİ LİSTELE
+// =====================================
+
+async function urunleriGetir() {
+
+  if (istekDevamEdiyor) return;
+
+  istekDevamEdiyor = true;
+
+  const liste = document.getElementById("urunListesi");
+
+  liste.innerHTML =
+    '<div class="loading">Ürünler yükleniyor...</div>';
 
   try {
 
-    const response = await fetch(API_URL, {
-      method: "POST",
+    const sonuc = await apiIstek({
 
-      headers: {
-        "Content-Type": "text/plain;charset=UTF-8"
-      },
+      action: "SKT_URUN_LISTELE"
 
-      body: JSON.stringify({
-        ...govde,
-        initData: initData
-      })
     });
 
-    const data = await response.json();
+    urunler = sonuc.urunler || [];
 
-    sonucEl.textContent =
-      JSON.stringify(data, null, 2);
+    urunleriEkranaBas();
 
-    return data;
+  } catch (err) {
 
-  } catch (error) {
+    liste.textContent = err.message;
 
-    sonucEl.textContent =
-      "API BAĞLANTI HATASI:\n" + error.message;
+    mesajGoster(err.message, "error");
 
-    return null;
+  } finally {
+
+    istekDevamEdiyor = false;
+
+  }
+
+}
+
+
+// =====================================
+// ÜRÜNLERİ EKRANA BAS
+// =====================================
+
+function urunleriEkranaBas() {
+
+  const liste = document.getElementById("urunListesi");
+
+  let yaklasan = 0;
+  let gecmis = 0;
+
+  document.getElementById("toplam").textContent =
+    urunler.length;
+
+  document.getElementById("urunSayisi").textContent =
+    urunler.length + " ürün";
+
+  if (urunler.length === 0) {
+
+    liste.innerHTML =
+      '<div class="empty">Henüz kayıtlı ürününüz bulunmuyor.</div>';
+
+    document.getElementById("yaklasan").textContent = 0;
+    document.getElementById("gecmis").textContent = 0;
+
+    return;
+
+  }
+
+  urunler.forEach(urun => {
+
+    const bilgi = tarihBilgisi(urun.sktTarihi);
+
+    if (bilgi.kalan !== null && bilgi.kalan < 0) {
+      gecmis++;
+    } else if (bilgi.kalan !== null && bilgi.kalan <= 7) {
+      yaklasan++;
+    }
+
+  });
+
+  document.getElementById("yaklasan").textContent =
+    yaklasan;
+
+  document.getElementById("gecmis").textContent =
+    gecmis;
+
+  // SKT tarihi en yakın olan ürün üstte gösterilir.
+  const sirali = [...urunler].sort((a, b) =>
+    String(a.sktTarihi).localeCompare(String(b.sktTarihi))
+  );
+
+  liste.innerHTML = "";
+
+  sirali.forEach(urun => {
+
+    const bilgi = tarihBilgisi(urun.sktTarihi);
+
+    const kart = document.createElement("div");
+
+    kart.className = "product " + bilgi.sinif;
+
+    const ust = document.createElement("div");
+    ust.className = "product-top";
+
+    const baslik = document.createElement("div");
+
+    const ad = document.createElement("h4");
+    ad.textContent = urun.urunAdi || "";
+
+    const kod = document.createElement("div");
+    kod.className = "product-code";
+    kod.textContent = "Kod: " + (urun.urunKodu || "");
+
+    baslik.appendChild(ad);
+    baslik.appendChild(kod);
+
+    const durum = document.createElement("span");
+    durum.className = "status";
+    durum.textContent = bilgi.metin;
+
+    ust.appendChild(baslik);
+    ust.appendChild(durum);
+
+    const bilgiAlani = document.createElement("div");
+    bilgiAlani.className = "product-info";
+
+    const miktar = document.createElement("span");
+    miktar.textContent = "📦 Miktar: " + urun.miktar;
+
+    const tarih = document.createElement("span");
+    tarih.textContent =
+      "📅 SKT: " + tarihiGoster(urun.sktTarihi);
+
+    bilgiAlani.appendChild(miktar);
+    bilgiAlani.appendChild(tarih);
+
+    kart.appendChild(ust);
+    kart.appendChild(bilgiAlani);
+
+    if (urun.aciklama) {
+
+      const not = document.createElement("div");
+      not.className = "product-note";
+      not.textContent = urun.aciklama;
+
+      kart.appendChild(not);
+
+    }
+
+    const islemler = document.createElement("div");
+    islemler.className = "actions";
+
+    const duzenle = document.createElement("button");
+    duzenle.className = "edit-btn";
+    duzenle.textContent = "✏️ Düzenle";
+
+    duzenle.onclick = () =>
+      urunuDuzenle(urun.kayitId);
+
+    const sil = document.createElement("button");
+    sil.className = "delete-btn";
+    sil.textContent = "🗑 Sil";
+
+    sil.onclick = () =>
+      urunuSil(urun.kayitId);
+
+    islemler.appendChild(duzenle);
+    islemler.appendChild(sil);
+
+    kart.appendChild(islemler);
+
+    liste.appendChild(kart);
+
+  });
+
+}
+
+
+// =====================================
+// FORM VERİLERİ
+// =====================================
+
+function formVerisiAl() {
+
+  return {
+
+    urunKodu:
+      document.getElementById("urunKodu").value.trim(),
+
+    urunAdi:
+      document.getElementById("urunAdi").value.trim(),
+
+    miktar:
+      Number(document.getElementById("miktar").value),
+
+    sktTarihi:
+      document.getElementById("sktTarihi").value,
+
+    aciklama:
+      document.getElementById("aciklama").value.trim()
+
+  };
+
+}
+
+
+// =====================================
+// YENİ ÜRÜN / GÜNCELLEME
+// =====================================
+
+document.getElementById("urunForm")
+.addEventListener("submit", async function(e) {
+
+  e.preventDefault();
+
+  if (istekDevamEdiyor) return;
+
+  const urun = formVerisiAl();
+
+  if (
+    !urun.urunKodu ||
+    !urun.urunAdi ||
+    !urun.miktar ||
+    !urun.sktTarihi
+  ) {
+
+    mesajGoster(
+      "Lütfen zorunlu alanları doldurun.",
+      "error"
+    );
+
+    return;
+
+  }
+
+  const buton = document.getElementById("kaydetBtn");
+
+  buton.disabled = true;
+
+  buton.textContent = "İŞLEM YAPILIYOR...";
+
+  try {
+
+    let sonuc;
+
+    if (duzenlenenKayitId) {
+
+      sonuc = await apiIstek({
+
+        action: "SKT_URUN_GUNCELLE",
+
+        kayitId: duzenlenenKayitId,
+
+        urun: urun
+
+      });
+
+      mesajGoster(
+        "Ürün bilgileri güncellendi.",
+        "success"
+      );
+
+    } else {
+
+      sonuc = await apiIstek({
+
+        action: "SKT_URUN_EKLE",
+
+        urun: urun
+
+      });
+
+      mesajGoster(
+        "Ürün başarıyla kaydedildi.",
+        "success"
+      );
+
+    }
+
+    formuTemizle();
+
+    await urunleriGetir();
+
+  } catch (err) {
+
+    mesajGoster(err.message, "error");
 
   } finally {
 
     buton.disabled = false;
 
+    buton.textContent = duzenlenenKayitId
+      ? "DEĞİŞİKLİKLERİ KAYDET"
+      : "ÜRÜNÜ KAYDET";
+
   }
+
+});
+
+
+// =====================================
+// ÜRÜN DÜZENLE
+// =====================================
+
+function urunuDuzenle(kayitId) {
+
+  const urun = urunler.find(
+    x => x.kayitId === kayitId
+  );
+
+  if (!urun) return;
+
+  duzenlenenKayitId = kayitId;
+
+  document.getElementById("urunKodu").value =
+    urun.urunKodu || "";
+
+  document.getElementById("urunAdi").value =
+    urun.urunAdi || "";
+
+  document.getElementById("miktar").value =
+    urun.miktar || "";
+
+  document.getElementById("sktTarihi").value =
+    urun.sktTarihi || "";
+
+  document.getElementById("aciklama").value =
+    urun.aciklama || "";
+
+  document.getElementById("formBaslik").textContent =
+    "✏️ Ürün Düzenle";
+
+  document.getElementById("kaydetBtn").textContent =
+    "DEĞİŞİKLİKLERİ KAYDET";
+
+  document.getElementById("iptalBtn")
+    .classList.remove("hidden");
+
+  document.querySelector(".panel").scrollIntoView({
+    behavior: "smooth"
+  });
+
 }
 
 
-// TEST ÜRÜNÜ EKLE
-function testUrunEkle() {
+// =====================================
+// DÜZENLEMEYİ İPTAL ET
+// =====================================
 
-  sonucEl.textContent =
-    "Test ürünü ekleniyor...";
+function duzenlemeyiIptalEt() {
 
-  apiIstek({
+  formuTemizle();
 
-    action: "SKT_URUN_EKLE",
+}
 
-    urun: {
-      urunKodu: "TEST-SKT-001",
-      urunAdi: "TEST ÜRÜNÜ",
-      miktar: 1,
-      sktTarihi: "2027-12-31",
-      aciklama: "SKT sistem test kaydı"
+
+// =====================================
+// FORMU TEMİZLE
+// =====================================
+
+function formuTemizle() {
+
+  duzenlenenKayitId = null;
+
+  document.getElementById("urunForm").reset();
+
+  document.getElementById("formBaslik").textContent =
+    "➕ Yeni Ürün Ekle";
+
+  document.getElementById("kaydetBtn").textContent =
+    "ÜRÜNÜ KAYDET";
+
+  document.getElementById("iptalBtn")
+    .classList.add("hidden");
+
+}
+
+
+// =====================================
+// ÜRÜN SİL
+// =====================================
+
+async function urunuSil(kayitId) {
+
+  const onay = confirm(
+    "Bu ürün kaydını silmek istediğinize emin misiniz?"
+  );
+
+  if (!onay) return;
+
+  try {
+
+    await apiIstek({
+
+      action: "SKT_URUN_SIL",
+
+      kayitId: kayitId
+
+    });
+
+    mesajGoster(
+      "Ürün kaydı silindi.",
+      "success"
+    );
+
+    if (duzenlenenKayitId === kayitId) {
+      formuTemizle();
     }
 
-  }, "ekleBtn");
+    await urunleriGetir();
+
+  } catch (err) {
+
+    mesajGoster(err.message, "error");
+
+  }
 
 }
 
 
-// KULLANICININ KAYITLARINI LİSTELE
-function urunleriListele() {
+// =====================================
+// UYGULAMAYI BAŞLAT
+// =====================================
 
-  sonucEl.textContent =
-    "Kayıtlarınız getiriliyor...";
+if (!tg || !tg.initData) {
 
-  apiIstek({
+  document.getElementById("urunListesi").textContent =
+    "Telegram oturumu bulunamadı. Lütfen sayfayı Telegram Mini App içinden açın.";
 
-    action: "SKT_URUN_LISTELE"
+} else {
 
-  }, "listeleBtn");
-
-}
-function testUrunGuncelle() {
-
-  sonucEl.textContent =
-    "Test ürünü güncelleniyor...";
-
-  apiIstek({
-
-    action: "SKT_URUN_GUNCELLE",
-
-    kayitId: "7ec65dc7-0b04-4fce-87b8-a2a73985e636",
-
-    urun: {
-      urunKodu: "TEST-SKT-001",
-      urunAdi: "TEST ÜRÜNÜ",
-      miktar: 5,
-      sktTarihi: "2027-12-31",
-      aciklama: "SKT güncelleme testi"
-    }
-
-  }, "guncelleBtn");
+  urunleriGetir();
 
 }
-  function testUrunSil() {
 
-  sonucEl.textContent = "Test ürünü siliniyor...";
-
-  apiIstek({
-
-    action: "SKT_URUN_SIL",
-
-    kayitId: "7ec65dc7-0b04-4fce-87b8-a2a73985e636"
-
-  }, "silBtn");
-
-}
 </script>
 
 </body>
