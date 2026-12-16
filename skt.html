@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>KısaKod PLUS - SKT Takip</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+
+<style>
+:root {
+  --blue: #1688e8;
+  --blue-dark: #0876cf;
+  --bg: #f3f5f8;
+  --text: #202938;
+  --muted: #778396;
+  --line: #e6ebf1;
+  --green: #16a36a;
+  --orange: #e7a629;
+  --red: #d34b51;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: Arial, sans-serif; }
+body { padding: 10px 11px 24px; overflow-x: hidden; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+.container { width: 100%; max-width: 650px; margin: 0 auto; }
+
+/* ÜST BAŞLIK */
+.header {
+  min-height: 48px; display: flex; align-items: center; gap: 9px;
+  margin-bottom: 10px;
+}
+.menu-btn, .bell-btn, .refresh-btn {
+  border: 0; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; background: #edf1f6; color: #263445;
+}
+.menu-btn { width: 42px; height: 42px; border-radius: 13px; font-size: 25px; }
+.brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.brand-calendar { width: 34px; height: 34px; border-radius: 9px; background: #fff; display: grid; place-items: center; font-size: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.brand-text { min-width: 0; }
+.brand-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.brand-title { font-size: 18px; line-height: 1.1; font-weight: 800; letter-spacing: -.4px; }
+.version { padding: 3px 6px; border-radius: 5px; background: #eef2f7; color: #7b8795; font-size: 9px; }
+.brand-subtitle { margin-top: 3px; color: #7b8795; font-size: 11px; }
+.bell-btn { width: 39px; height: 39px; border-radius: 10px; background: #fff; color: #b9870a; font-size: 21px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.refresh-btn { width: 32px; height: 32px; border-radius: 9px; background: transparent; color: #768397; font-size: 18px; }
+
+/* İSTATİSTİKLER */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.stat { min-height: 63px; padding: 9px 5px 8px; border-radius: 9px; background: #fff; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.035); }
+.stat strong { display: block; font-size: 22px; line-height: 1.1; margin-bottom: 6px; font-weight: 800; }
+.stat span { display: block; color: #808b99; font-size: 10px; white-space: nowrap; }
+.add-row { display: flex; justify-content: flex-end; margin: 2px 1px 12px; }
+.add-main-btn { border: 0; border-radius: 6px; padding: 7px 11px; background: #fff; color: #273547; font-weight: 700; font-size: 11px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.add-main-btn:active, .menu-btn:active, .bell-btn:active { transform: scale(.97); }
+
+/* ÜRÜN KARTLARI */
+.section-title { display: flex; justify-content: space-between; align-items: center; margin: 2px 2px 9px; }
+.section-title h3 { margin: 0; font-size: 15px; }
+.section-title small { color: var(--muted); font-size: 11px; }
+.product-list { display: flex; flex-direction: column; gap: 10px; }
+.product-card {
+  background: #fff; border-radius: 13px; padding: 13px 13px 12px;
+  border-left: 4px solid var(--green); box-shadow: 0 2px 7px rgba(23,42,66,.055);
+}
+.product-card.warning { border-left-color: var(--orange); }
+.product-card.danger { border-left-color: var(--red); }
+.product-card.expired { border-left-color: #8491a1; }
+.product-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.product-title { min-width: 0; }
+.product-name { margin: 0 0 4px; font-size: 15px; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
+.product-code { color: #8993a0; font-size: 11px; }
+.status { flex-shrink: 0; padding: 6px 9px; border-radius: 20px; background: #e1f8e9; color: #25834e; font-size: 10px; line-height: 1; font-weight: 800; white-space: nowrap; }
+.warning .status { background: #fff4d6; color: #926514; }
+.danger .status { background: #fde7e7; color: #a83239; }
+.expired .status { background: #edf0f3; color: #5f6b79; }
+.product-info { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; color: #7c8794; font-size: 12px; }
+.product-note { margin-top: 9px; padding-top: 8px; border-top: 1px solid #f0f2f5; text-align: center; color: #818b98; font-size: 11px; overflow-wrap: anywhere; }
+.product-actions { display: flex; gap: 8px; margin-top: 12px; }
+.product-actions button { flex: 1; min-height: 33px; border: 0; border-radius: 8px; font-size: 12px; font-weight: 700; }
+.edit-btn { background: #e1f2fc; color: #2677a6; }
+.delete-btn { background: #fce5e5; color: #a34a4e; }
+.empty { padding: 28px 14px; border-radius: 12px; background: #fff; text-align: center; color: var(--muted); font-size: 13px; }
+#toast { display: none; position: fixed; z-index: 1000; top: 12px; left: 12px; right: 12px; max-width: 620px; margin: auto; padding: 12px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 5px 20px rgba(0,0,0,.13); }
+#toast.success { display: block; background: #e0f5e8; color: #176b3b; }
+#toast.error { display: block; background: #fde7e7; color: #9f252b; }
+.loading { padding: 22px 10px; text-align: center; color: var(--muted); font-size: 13px; }
+.footer { padding: 18px 0 6px; text-align: center; color: #a0a9b4; font-size: 10px; }
+
+/* MODAL GENEL */
+.overlay { position: fixed; inset: 0; z-index: 100; display: none; align-items: flex-end; justify-content: center; padding: 12px; background: rgba(25,35,48,.42); }
+.overlay.show { display: flex; }
+.modal { width: 100%; max-width: 480px; max-height: min(88vh, 760px); overflow-y: auto; background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.2); padding: 17px; animation: modalIn .18s ease-out; }
+@keyframes modalIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.modal-head h3 { margin: 0; font-size: 16px; }
+.close-btn { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #f0f2f5; color: #667386; font-size: 19px; }
+
+/* BİLDİRİM MODALI */
+.notification-modal { border: 1px solid #dceaf1; box-shadow: 0 5px 18px rgba(34,111,150,.13); }
+.notification-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.notification-header h3 { margin: 0; font-size: 15px; }
+.notification-description { margin-top: 9px; color: #697584; font-size: 11px; line-height: 1.5; }
+.notification-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 14px; }
+.notification-day { padding: 10px 3px; border-radius: 8px; background: #f0f4f8; text-align: center; }
+.notification-day strong { display: block; color: #368ab9; font-size: 18px; }
+.notification-day span { display: block; margin-top: 4px; color: #778394; font-size: 9px; }
+.switch-wrap { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+.switch-wrap input { width: 0; height: 0; opacity: 0; }
+.switch-slider { position: absolute; inset: 0; border-radius: 25px; background: #cbd3dc; transition: .2s; cursor: pointer; }
+.switch-slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 3px; border-radius: 50%; background: white; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.switch-wrap input:checked + .switch-slider { background: #19a45c; }
+.switch-wrap input:checked + .switch-slider:before { transform: translateX(20px); }
+.switch-wrap input:disabled + .switch-slider { opacity: .55; cursor: wait; }
+#bildirimDurum { min-height: 15px; margin-top: 10px; color: #7b8795; font-size: 10px; }
+
+/* ÜRÜN FORM MODALI */
+.form-group { margin-bottom: 11px; }
+.form-group label { display: block; margin: 0 0 6px; font-size: 11px; font-weight: 700; }
+.form-control { display: block; width: 100%; min-height: 40px; padding: 10px 11px; border: 1px solid #e2e7ed; border-radius: 8px; outline: none; background: #fff; color: var(--text); font-size: 13px; }
+.form-control:focus { border-color: #80bce7; box-shadow: 0 0 0 2px rgba(22,136,232,.08); }
+textarea.form-control { min-height: 62px; resize: vertical; }
+.code-row { display: flex; align-items: center; gap: 6px; }
+.code-row .form-control { flex: 1; min-width: 0; }
+.search-btn { flex-shrink: 0; height: 40px; padding: 0 13px; border: 0; border-radius: 7px; background: #1597c8; color: white; font-size: 11px; font-weight: 800; }
+.camera-btn { flex-shrink: 0; width: 42px; height: 40px; border: 1px solid #e3e8ee; border-radius: 8px; background: #f2f4f7; font-size: 21px; }
+.form-submit { width: 100%; min-height: 42px; margin-top: 2px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; }
+.form-cancel { width: 100%; min-height: 38px; margin-top: 8px; border: 0; border-radius: 8px; background: #eef1f5; color: #596779; font-size: 12px; font-weight: 700; }
+#aramaDurum { margin-top: 7px; color: #798594; font-size: 10px; line-height: 1.4; }
+.search-results { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+.search-result { width: 100%; padding: 10px; border: 1px solid #e5ebf1; border-radius: 8px; background: #f8fafc; text-align: left; }
+.search-result strong { display: block; color: #263546; font-size: 12px; }
+.search-result small { display: block; margin-top: 4px; color: #7b8794; font-size: 10px; }
+.search-result:active { background: #eaf5fc; }
+
+/* KAMERA PENCERESİ */
+.scanner-overlay { position: fixed; inset: 0; z-index: 300; display: none; flex-direction: column; background: #0d1117; color: white; }
+.scanner-overlay.show { display: flex; }
+.scanner-head { display: flex; justify-content: space-between; align-items: center; padding: 14px; }
+.scanner-head strong { font-size: 14px; }
+.scanner-head button, .scanner-bottom button { border: 0; border-radius: 8px; padding: 9px 12px; background: #283444; color: white; font-size: 12px; }
+#scannerViewport { position: relative; flex: 1; min-height: 240px; overflow: hidden; background: #05080c; }
+#scannerViewport video { width: 100%; height: 100%; object-fit: cover; }
+#scannerViewport canvas { display: none; }
+.scanner-guide { position: absolute; z-index: 2; top: 50%; left: 9%; width: 82%; height: 24%; transform: translateY(-50%); border: 2px solid #40d28a; border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.22); pointer-events: none; }
+.scanner-bottom { padding: 14px; text-align: center; color: #d4dbe4; font-size: 12px; }
+.scanner-bottom button { margin-top: 9px; }
+
+/* YAN MENÜ */
+.drawer-backdrop { position: fixed; inset: 0; z-index: 150; display: none; background: rgba(20,30,45,.35); }
+.drawer-backdrop.show { display: block; }
+.drawer { position: fixed; z-index: 151; top: 0; bottom: 0; left: 0; width: min(285px, 82vw); padding: 18px 14px; background: #fff; box-shadow: 8px 0 30px rgba(0,0,0,.12); transform: translateX(-105%); transition: transform .22s ease; }
+.drawer.show { transform: translateX(0); }
+.drawer-brand { display: flex; align-items: center; gap: 10px; padding: 7px 4px 18px; border-bottom: 1px solid var(--line); }
+.drawer-brand strong { display: block; font-size: 15px; }
+.drawer-brand small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.drawer-action { display: block; width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 9px; background: #f3f6f9; color: #334255; text-align: left; font-size: 13px; }
+.hidden { display: none !important; }
+
+@media (min-width: 560px) {
+  body { padding-top: 18px; }
+  .overlay { align-items: center; }
+  .modal { border-radius: 16px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <header class="header">
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Menüyü aç">☰</button>
+    <div class="brand">
+      <div class="brand-calendar">📅</div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <span class="brand-title">SKT TAKİP</span>
+          <span class="version">v1.3.5</span>
+        </div>
+        <div class="brand-subtitle">KısaKod PLUS</div>
+      </div>
+    </div>
+    <button class="bell-btn" id="bellBtn" type="button" aria-label="Bildirim ayarları">🔔</button>
+    <button class="refresh-btn" id="refreshBtn" type="button" aria-label="Yenile">↻</button>
+  </header>
+
+  <div id="toast"></div>
+
+  <section class="stats">
+    <div class="stat"><strong id="toplam">0</strong><span>Toplam ürün</span></div>
+    <div class="stat"><strong id="yaklasan">0</strong><span>Yaklaşan SKT</span></div>
+    <div class="stat"><strong id="gecmis">0</strong><span>Süresi geçmiş</span></div>
+  </section>
+
+  <div class="add-row">
+    <button class="add-main-btn" id="addBtn" type="button">✚ Yeni Ürün Ekle</button>
+  </div>
+
+  <div class="section-title">
+    <h3>📦 Kayıtlı Ürünler</h3>
+    <small id="urunSayisi">0 ürün</small>
+  </div>
+
+  <main id="urunListesi" class="product-list">
+    <div class="loading">Ürünler yükleniyor...</div>
+  </main>
+
+  <footer class="footer">KısaKod PLUS · SKT Takip</footer>
+</div>
+
+<!-- BİLDİRİM PENCERESİ -->
+<div class="overlay" id="notificationOverlay" aria-hidden="true">
+  <section class="modal notification-modal" role="dialog" aria-modal="true" aria-labelledby="notificationTitle">
+    <div class="modal-head">
+      <div class="notification-header">
+        <h3 id="notificationTitle">🔔 Telegram Bildirimleri</h3>
+        <label class="switch-wrap" aria-label="Telegram bildirimlerini aç veya kapat">
+          <input type="checkbox" id="bildirimAktif" checked disabled onchange="bildirimAyariDegistir()">
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <button class="close-btn" type="button" onclick="bildirimPenceresiniKapat()" aria-label="Kapat">×</button>
+    </div>
+    <div class="notification-description">
+      SKT yaklaşan ürünleriniz için Telegram üzerinden özel mesaj alırsınız. Bildirimleri istediğiniz zaman açabilir veya kapatabilirsiniz.
+    </div>
+    <div class="notification-days">
+      <div class="notification-day"><strong>7</strong><span>Gün kala</span></div>
+      <div class="notification-day"><strong>3</strong><span>Gün kala</span></div>
+      <div class="notification-day"><strong>1</strong><span>Gün kala</span></div>
+      <div class="notification-day"><strong>0</strong><span>Son gün</span></div>
+    </div>
+    <div id="bildirimDurum">Bildirim ayarları yükleniyor...</div>
+  </section>
+</div>
+
+<!-- YENİ ÜRÜN / DÜZENLEME PENCERESİ -->
+<div class="overlay" id="productOverlay" aria-hidden="true">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="formBaslik">
+    <div class="modal-head">
+      <h3 id="formBaslik">✚ Yeni Ürün Ekle</h3>
+      <button class="close-btn" type="button" onclick="urunPenceresiniKapat()" aria-label="Kapat">×</button>
+    </div>
+
+    <form id="urunForm">
+      <div class="form-group">
+        <label for="urunKodu">Ürün Kodu</label>
+        <div class="code-row">
+          <input class="form-control" id="urunKodu" type="text" maxlength="100" placeholder="Ürün kodunu girin" required>
+          <button class="search-btn" id="araBtn" type="button">ARA</button>
+          <button class="camera-btn" id="cameraBtn" type="button" aria-label="Barkod okut">▥</button>
+        </div>
+        <div id="aramaDurum">Ürün kodunu veya barkodu yazıp ARA butonuna basın. Bulunamazsa bilgileri elle girebilirsiniz.</div>
+        <div id="aramaSonuclari" class="search-results"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="urunAdi">Ürün Adı</label>
+        <input class="form-control" id="urunAdi" type="text" maxlength="200" placeholder="Ürün adını girin" required>
+      </div>
+
+      <div class="form-group">
+        <label for="miktar">Miktar</label>
+        <input class="form-control" id="miktar" type="number" min="0.01" step="any" placeholder="Miktar" required>
+      </div>
+
+      <div class="form-group">
+        <label for="sktTarihi">Son Kullanma Tarihi</label>
+        <input class="form-control" id="sktTarihi" type="date" required>
+      </div>
+
+      <div class="form-group">
+        <label for="aciklama">Açıklama (İsteğe bağlı)</label>
+        <textarea class="form-control" id="aciklama" maxlength="500" placeholder="Açıklama..."></textarea>
+      </div>
+
+      <button class="form-submit" id="kaydetBtn" type="submit">ÜRÜNÜ KAYDET</button>
+      <button class="form-cancel hidden" id="iptalBtn" type="button" onclick="duzenlemeyiIptalEt()">İPTAL</button>
+    </form>
+  </section>
+</div>
+
+<!-- BASİT YAN MENÜ -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="sideDrawer" aria-hidden="true">
+  <div class="drawer-brand">
+    <div class="brand-calendar">📅</div>
+    <div><strong>SKT TAKİP</strong><small>KısaKod PLUS · v1.3.5</small></div>
+  </div>
+  <button class="drawer-action" type="button" onclick="urunleriGetir(); menuKapat();">↻ Ürün listesini yenile</button>
+  <button class="drawer-action" type="button" onclick="menuKapat(); bildirimPenceresiniAc();">🔔 Bildirim ayarları</button>
+  <button class="drawer-action" type="button" onclick="menuKapat(); yeniUrunPenceresiniAc();">✚ Yeni ürün ekle</button>
+</aside>
+
+<!-- BARKOD OKUYUCU -->
+<div class="scanner-overlay" id="scannerOverlay" aria-hidden="true">
+  <div class="scanner-head">
+    <strong>Ürün barkodunu okutun</strong>
+    <button type="button" id="scannerClose">Kapat ✕</button>
+  </div>
+  <div id="scannerViewport"><div class="scanner-guide"></div></div>
+  <div class="scanner-bottom">
+    Barkodu yeşil çerçevenin içine getirin.
+    <br><button type="button" id="scannerTorch">⚡ Flaş Aç</button>
+  </div>
+</div>
+
+<script>
+// =====================================
+// API VE TELEGRAM AYARLARI
+// =====================================
+const API_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
+const URUN_API_URL =
+"https://script.google.com/macros/s/AKfycbwfh8M8RUYOgEnoq4a4b7MCg8TwaKPTRaC2Eros9zy-JFoatnNU3LyJfuT0ISDo62lm4g/exec";
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+let urunler = [];
+let duzenlenenKayitId = null;
+let istekDevamEdiyor = false;
+let scannerInitialized = false;
+let scannerOpen = false;
+let scannerDetected = false;
+let torchEnabled = false;
+
+// =====================================
+// MESAJ VE API İŞLEMLERİ
+// =====================================
+function mesajGoster(mesaj, tur) {
+  const toast = document.getElementById("toast");
+  toast.className = tur;
+  toast.textContent = mesaj;
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => { toast.className = ""; }, 3500);
+}
+
+async function apiIstek(veri) {
+  if (!tg || !tg.initData) {
+    throw new Error("Telegram oturumu bulunamadı. Sayfayı Telegram Mini App içinden açın.");
+  }
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    body: JSON.stringify({ ...veri, initData: tg.initData })
+  });
+  const sonuc = await response.json();
+  if (!sonuc.basarili) throw new Error(sonuc.hata || "İşlem gerçekleştirilemedi.");
+  return sonuc;
+}
+
+// =====================================
+// TARİH HESAPLAMA VE GÖRÜNTÜLEME
+// =====================================
+function tarihBilgisi(tarih) {
+  const parcalar = String(tarih || "").split("-");
+  if (parcalar.length !== 3) return { kalan: null, metin: "Tarih okunamadı", sinif: "expired" };
+  const yil = Number(parcalar[0]), ay = Number(parcalar[1]), gun = Number(parcalar[2]);
+  const skt = Date.UTC(yil, ay - 1, gun);
+  const simdi = new Date();
+  const bugun = Date.UTC(simdi.getFullYear(), simdi.getMonth(), simdi.getDate());
+  const kalan = Math.round((skt - bugun) / 86400000);
+  if (kalan < 0) return { kalan, metin: Math.abs(kalan) + " gün önce doldu", sinif: "expired" };
+  if (kalan === 0) return { kalan, metin: "BUGÜN SON GÜN", sinif: "danger" };
+  if (kalan <= 3) return { kalan, metin: kalan + " gün kaldı", sinif: "danger" };
+  if (kalan <= 7) return { kalan, metin: kalan + " gün kaldı", sinif: "warning" };
+  return { kalan, metin: kalan + " gün kaldı", sinif: "" };
+}
+
+function tarihiGoster(tarih) {
+  const p = String(tarih || "").split("-");
+  return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : String(tarih || "");
+}
+
+// =====================================
+// ÜRÜNLERİ LİSTELE VE KARTLARI OLUŞTUR
+// =====================================
+async function urunleriGetir() {
+  if (istekDevamEdiyor) return;
+  istekDevamEdiyor = true;
+  const liste = document.getElementById("urunListesi");
+  liste.innerHTML = '<div class="loading">Ürünler yükleniyor...</div>';
+  try {
+    const sonuc = await apiIstek({ action: "SKT_URUN_LISTELE" });
+    urunler = sonuc.urunler || [];
+    urunleriEkranaBas();
+  } catch (err) {
+    liste.textContent = err.message;
+    mesajGoster(err.message, "error");
+  } finally {
+    istekDevamEdiyor = false;
+  }
+}
+
+function eleman(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function urunleriEkranaBas() {
+  const liste = document.getElementById("urunListesi");
+  let yaklasan = 0, gecmis = 0;
+  urunler.forEach(urun => {
+    const bilgi = tarihBilgisi(urun.sktTarihi);
+    if (bilgi.kalan !== null && bilgi.kalan < 0) gecmis++;
+    else if (bilgi.kalan !== null && bilgi.kalan <= 7) yaklasan++;
+  });
+  document.getElementById("toplam").textContent = urunler.length;
+  document.getElementById("yaklasan").textContent = yaklasan;
+  document.getElementById("gecmis").textContent = gecmis;
+  document.getElementById("urunSayisi").textContent = urunler.length + " ürün";
+
+  if (!urunler.length) {
+    liste.innerHTML = '<div class="empty">Henüz kayıtlı ürününüz bulunmuyor.<br>Yeni Ürün Ekle butonuyla ilk kaydınızı oluşturabilirsiniz.</div>';
+    return;
+  }
+
+  const sirali = [...urunler].sort((a, b) => String(a.sktTarihi).localeCompare(String(b.sktTarihi)));
+  liste.innerHTML = "";
+  sirali.forEach(urun => {
+    const bilgi = tarihBilgisi(urun.sktTarihi);
+    const kart = eleman("article", "product-card " + bilgi.sinif);
+    const ust = eleman("div", "product-top");
+    const baslik = eleman("div", "product-title");
+    baslik.appendChild(eleman("h4", "product-name", urun.urunAdi || "Ürün adı yok"));
+    baslik.appendChild(eleman("div", "product-code", "Kod: " + (urun.urunKodu || "")));
+    ust.appendChild(baslik);
+    ust.appendChild(eleman("span", "status", bilgi.metin));
+    kart.appendChild(ust);
+
+    const info = eleman("div", "product-info");
+    info.appendChild(eleman("span", "", "📦 Miktar: " + urun.miktar));
+    info.appendChild(eleman("span", "", "📅 SKT: " + tarihiGoster(urun.sktTarihi)));
+    kart.appendChild(info);
+
+    if (urun.aciklama) kart.appendChild(eleman("div", "product-note", urun.aciklama));
+
+    const actions = eleman("div", "product-actions");
+    const edit = eleman("button", "edit-btn", "✏️ Düzenle");
+    edit.type = "button";
+    edit.addEventListener("click", () => urunuDuzenle(urun.kayitId));
+    const del = eleman("button", "delete-btn", "🗑 Sil");
+    del.type = "button";
+    del.addEventListener("click", () => urunuSil(urun.kayitId));
+    actions.append(edit, del);
+    kart.appendChild(actions);
+    liste.appendChild(kart);
+  });
+}
+
+// =====================================
+// PENCERE AÇMA / KAPATMA
+// =====================================
+function yeniUrunPenceresiniAc() {
+  formuTemizle();
+  document.getElementById("productOverlay").classList.add("show");
+  document.getElementById("productOverlay").setAttribute("aria-hidden", "false");
+  setTimeout(() => document.getElementById("urunKodu").focus(), 100);
+}
+function urunPenceresiniKapat() {
+  stopScanner();
+  document.getElementById("productOverlay").classList.remove("show");
+  document.getElementById("productOverlay").setAttribute("aria-hidden", "true");
+  formuTemizle();
+}
+function bildirimPenceresiniAc() {
+  document.getElementById("notificationOverlay").classList.add("show");
+  document.getElementById("notificationOverlay").setAttribute("aria-hidden", "false");
+  bildirimAyarlariniGetir();
+}
+function bildirimPenceresiniKapat() {
+  document.getElementById("notificationOverlay").classList.remove("show");
+  document.getElementById("notificationOverlay").setAttribute("aria-hidden", "true");
+}
+
+// =====================================
+// BİLDİRİM AYARLARI
+// =====================================
+async function bildirimAyarlariniGetir() {
+  const anahtar = document.getElementById("bildirimAktif");
+  const durum = document.getElementById("bildirimDurum");
+  anahtar.disabled = true;
+  durum.textContent = "Bildirim ayarları yükleniyor...";
+  try {
+    const sonuc = await apiIstek({ action: "SKT_BILDIRIM_AYARLARINI_GETIR" });
+    anahtar.checked = sonuc.aktif;
+    anahtar.disabled = false;
+    durum.textContent = sonuc.aktif ? "Bildirimleriniz açık." : "Bildirimleriniz kapalı.";
+  } catch (err) {
+    anahtar.disabled = true;
+    durum.textContent = "Ayarlar yüklenemedi: " + err.message;
+  }
+}
+
+async function bildirimAyariDegistir() {
+  const anahtar = document.getElementById("bildirimAktif");
+  const durum = document.getElementById("bildirimDurum");
+  const yeniDurum = anahtar.checked;
+  anahtar.disabled = true;
+  durum.textContent = "Tercihiniz kaydediliyor...";
+  try {
+    const sonuc = await apiIstek({ action: "SKT_BILDIRIM_AYARLARINI_KAYDET", aktif: yeniDurum });
+    anahtar.checked = sonuc.aktif;
+    durum.textContent = sonuc.aktif ? "Bildirimleriniz açık." : "Bildirimleriniz kapalı.";
+    mesajGoster(sonuc.mesaj, "success");
+  } catch (err) {
+    anahtar.checked = !yeniDurum;
+    durum.textContent = "Ayar kaydedilemedi.";
+    mesajGoster(err.message, "error");
+  } finally {
+    anahtar.disabled = false;
+  }
+}
+
+// =====================================
+// ÜRÜN ARAMA: MEVCUT KISAKOD URUN_ARA API
+// =====================================
+function urunAramaAlanlariniDoldur(urun, sorgu) {
+  const kod = String(urun.urunKodu || urun.KOD || urun.barkod || sorgu || "").trim();
+  const ad = String(urun.kod || urun.ACIKLAMA || urun.urunAdi || urun.aciklama || "").trim();
+  document.getElementById("urunKodu").value = kod;
+  if (ad) document.getElementById("urunAdi").value = ad;
+  document.getElementById("aramaDurum").textContent = ad
+    ? "Ürün bulundu. Ürün adı dolduruldu; diğer bilgileri girin."
+    : "Ürün kodu alındı. Ürün adını elle girebilirsiniz.";
+  document.getElementById("aramaSonuclari").innerHTML = "";
+}
+
+async function urunAra(scannedCode) {
+  const input = document.getElementById("urunKodu");
+  const button = document.getElementById("araBtn");
+  const sorgu = String(scannedCode !== undefined ? scannedCode : input.value).trim();
+  if (!sorgu) {
+    mesajGoster("Önce ürün kodunu veya barkodu girin.", "error");
+    return;
+  }
+  if (button.disabled) return;
+  input.value = sorgu;
+  button.disabled = true;
+  document.getElementById("cameraBtn").disabled = true;
+  document.getElementById("aramaDurum").textContent = "Ürünler aranıyor...";
+  document.getElementById("aramaSonuclari").innerHTML = "";
+  try {
+    if (!tg || !tg.initData) throw new Error("Telegram oturumu alınamadı. Sayfayı bot içinden açın.");
+    const url = URUN_API_URL +
+  "?func=MINI_ENV_URUN_ARA" +
+  "&aranan=" + encodeURIComponent(sorgu) +
+  "&_=" + Date.now();
+    const response = await fetch(url, { method: "GET", cache: "no-store" });
+    if (!response.ok) throw new Error("Ürün API bağlantı hatası (HTTP " + response.status + ").");
+    const data = await response.json();
+
+    // KısaKod PLUS URUN_ARA yanıt formatı
+    if (data && data.success === true && data.authorized === true && Array.isArray(data.products)) {
+      const products = data.products;
+      if (!products.length) {
+        document.getElementById("aramaDurum").textContent = "Ürün bulunamadı. Ürün adını elle girebilirsiniz.";
+        document.getElementById("urunAdi").focus();
+        return;
+      }
+      if (products.length === 1) {
+        urunAramaAlanlariniDoldur(products[0], sorgu);
+        return;
+      }
+      document.getElementById("aramaDurum").textContent = products.length + " ürün bulundu. Doğru ürünü seçin:";
+      const root = document.getElementById("aramaSonuclari");
+      products.slice(0, 10).forEach(item => {
+        const code = String(item.urunKodu || item.KOD || item.barkod || sorgu || "");
+        const name = String(item.kod || item.ACIKLAMA || item.urunAdi || item.aciklama || "Ürün");
+        const buttonEl = eleman("button", "search-result");
+        buttonEl.type = "button";
+        buttonEl.appendChild(eleman("strong", "", name));
+        buttonEl.appendChild(eleman("small", "", "Ürün kodu: " + code));
+        buttonEl.addEventListener("click", () => urunAramaAlanlariniDoldur(item, sorgu));
+        root.appendChild(buttonEl);
+      });
+      return;
+    }
+
+    if (data && data.authorized === false) {
+      throw new Error(data.message || "Telegram ürün arama yetkisi doğrulanamadı.");
+    }
+    if (data && data.success === false) {
+      document.getElementById("aramaDurum").textContent = (data.message || "Ürün bulunamadı.") + " Ürün adını elle girebilirsiniz.";
+      document.getElementById("urunAdi").focus();
+      return;
+    }
+
+    // Eski KısaKod ürün arama yanıtını da destekle: {durum, veri:[{KOD, ACIKLAMA}]}
+    if (data && data.durum === "basarili" && Array.isArray(data.veri) && data.veri.length) {
+      const item = data.veri[0];
+      urunAramaAlanlariniDoldur({ KOD: item.KOD, ACIKLAMA: item.ACIKLAMA }, sorgu);
+      return;
+    }
+    if (data && data.durum === "bulunamadi") {
+      document.getElementById("aramaDurum").textContent = "Ürün bulunamadı. Ürün adını elle girebilirsiniz.";
+      document.getElementById("urunAdi").focus();
+      return;
+    }
+    throw new Error((data && (data.message || data.mesaj)) || "Ürün arama yanıtı tanınamadı.");
+  } catch (err) {
+    console.error("SKT ürün arama hatası:", err);
+    document.getElementById("aramaDurum").textContent = "Arama yapılamadı: " + err.message + " Ürün bilgilerini elle girebilirsiniz.";
+  } finally {
+    button.disabled = false;
+    document.getElementById("cameraBtn").disabled = false;
+  }
+}
+
+// =====================================
+// FORM VE ÜRÜN KAYIT İŞLEMLERİ
+// =====================================
+function formVerisiAl() {
+  return {
+    urunKodu: document.getElementById("urunKodu").value.trim(),
+    urunAdi: document.getElementById("urunAdi").value.trim(),
+    miktar: Number(document.getElementById("miktar").value),
+    sktTarihi: document.getElementById("sktTarihi").value,
+    aciklama: document.getElementById("aciklama").value.trim()
+  };
+}
+
+function urunuDuzenle(kayitId) {
+  const urun = urunler.find(x => x.kayitId === kayitId);
+  if (!urun) return;
+  duzenlenenKayitId = kayitId;
+  document.getElementById("urunKodu").value = urun.urunKodu || "";
+  document.getElementById("urunAdi").value = urun.urunAdi || "";
+  document.getElementById("miktar").value = urun.miktar || "";
+  document.getElementById("sktTarihi").value = urun.sktTarihi || "";
+  document.getElementById("aciklama").value = urun.aciklama || "";
+  document.getElementById("formBaslik").textContent = "✏️ Ürün Düzenle";
+  document.getElementById("kaydetBtn").textContent = "DEĞİŞİKLİKLERİ KAYDET";
+  document.getElementById("iptalBtn").classList.remove("hidden");
+  document.getElementById("aramaDurum").textContent = "Mevcut ürün bilgilerini düzenliyorsunuz.";
+  document.getElementById("productOverlay").classList.add("show");
+  document.getElementById("productOverlay").setAttribute("aria-hidden", "false");
+}
+
+function formuTemizle() {
+  duzenlenenKayitId = null;
+  document.getElementById("urunForm").reset();
+  document.getElementById("formBaslik").textContent = "✚ Yeni Ürün Ekle";
+  document.getElementById("kaydetBtn").textContent = "ÜRÜNÜ KAYDET";
+  document.getElementById("iptalBtn").classList.add("hidden");
+  document.getElementById("aramaDurum").textContent = "Ürün kodunu veya barkodu yazıp ARA butonuna basın. Bulunamazsa bilgileri elle girebilirsiniz.";
+  document.getElementById("aramaSonuclari").innerHTML = "";
+}
+function duzenlemeyiIptalEt() { urunPenceresiniKapat(); }
+
+ document.getElementById("urunForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (istekDevamEdiyor) return;
+  const urun = formVerisiAl();
+  if (!urun.urunKodu || !urun.urunAdi || !urun.miktar || urun.miktar <= 0 || !urun.sktTarihi) {
+    mesajGoster("Lütfen zorunlu alanları doğru doldurun.", "error");
+    return;
+  }
+  const buton = document.getElementById("kaydetBtn");
+  buton.disabled = true;
+  buton.textContent = "İŞLEM YAPILIYOR...";
+  istekDevamEdiyor = true;
+  try {
+    if (duzenlenenKayitId) {
+      await apiIstek({ action: "SKT_URUN_GUNCELLE", kayitId: duzenlenenKayitId, urun: urun });
+      mesajGoster("Ürün bilgileri güncellendi.", "success");
+    } else {
+      await apiIstek({ action: "SKT_URUN_EKLE", urun: urun });
+      mesajGoster("Ürün başarıyla kaydedildi.", "success");
+    }
+    urunPenceresiniKapat();
+    istekDevamEdiyor = false;
+    await urunleriGetir();
+  } catch (err) {
+    mesajGoster(err.message, "error");
+  } finally {
+    istekDevamEdiyor = false;
+    buton.disabled = false;
+    buton.textContent = duzenlenenKayitId ? "DEĞİŞİKLİKLERİ KAYDET" : "ÜRÜNÜ KAYDET";
+  }
+});
+
+async function urunuSil(kayitId) {
+  if (!confirm("Bu ürün kaydını silmek istediğinize emin misiniz?")) return;
+  try {
+    await apiIstek({ action: "SKT_URUN_SIL", kayitId: kayitId });
+    mesajGoster("Ürün kaydı silindi.", "success");
+    if (duzenlenenKayitId === kayitId) urunPenceresiniKapat();
+    await urunleriGetir();
+  } catch (err) {
+    mesajGoster(err.message, "error");
+  }
+}
+
+// =====================================
+// BARKOD OKUYUCU - QUAGGA2
+// =====================================
+function scannerDetectedHandler(result) {
+  if (!result || !result.codeResult || scannerDetected) return;
+  const raw = String(result.codeResult.code || "").trim();
+  if (!raw) return;
+  scannerDetected = true;
+  stopScanner();
+  document.getElementById("urunKodu").value = raw;
+  urunAra(raw);
+}
+
+function startScanner() {
+  const overlay = document.getElementById("scannerOverlay");
+  const viewport = document.getElementById("scannerViewport");
+  if (!window.isSecureContext) {
+    mesajGoster("Kamera için sayfanın HTTPS üzerinden açılması gerekiyor.", "error");
+    return;
+  }
+  if (!window.Quagga) {
+    mesajGoster("Barkod okuyucu yüklenemedi. Sayfayı yenileyin.", "error");
+    return;
+  }
+  scannerOpen = true;
+  scannerDetected = false;
+  scannerInitialized = false;
+  torchEnabled = false;
+  overlay.classList.add("show");
+  overlay.setAttribute("aria-hidden", "false");
+  viewport.innerHTML = '<div class="scanner-guide"></div>';
+  Quagga.offDetected(scannerDetectedHandler);
+  Quagga.onDetected(scannerDetectedHandler);
+  Quagga.init({
+    inputStream: {
+      type: "LiveStream",
+      target: viewport,
+      constraints: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    },
+    locator: { halfSample: true, patchSize: "medium" },
+    decoder: { readers: ["ean_reader", "ean_8_reader", "upc_reader", "code_128_reader", "code_39_reader", "i2of5_reader"] },
+    locate: true
+  }, function(err) {
+    if (err) {
+      console.error("Quagga kamera hatası:", err);
+      mesajGoster("Kamera açılamadı. Kamera iznini kontrol edin.", "error");
+      stopScanner();
+      return;
+    }
+    scannerInitialized = true;
+    if (!scannerOpen) { stopScanner(); return; }
+    Quagga.start();
+  });
+}
+
+function stopScanner() {
+  scannerOpen = false;
+  if (window.Quagga) {
+    Quagga.offDetected(scannerDetectedHandler);
+    if (torchEnabled && Quagga.CameraAccess && Quagga.CameraAccess.disableTorch) {
+      Quagga.CameraAccess.disableTorch().catch(() => {});
+    }
+    if (scannerInitialized) { try { Quagga.stop(); } catch (e) {} }
+  }
+  scannerInitialized = false;
+  torchEnabled = false;
+  document.getElementById("scannerTorch").textContent = "⚡ Flaş Aç";
+  document.getElementById("scannerViewport").innerHTML = '<div class="scanner-guide"></div>';
+  document.getElementById("scannerOverlay").classList.remove("show");
+  document.getElementById("scannerOverlay").setAttribute("aria-hidden", "true");
+}
+
+async function toggleScannerTorch() {
+  if (!scannerInitialized || !window.Quagga || !Quagga.CameraAccess) return;
+  try {
+    if (!torchEnabled) {
+      await Quagga.CameraAccess.enableTorch();
+      torchEnabled = true;
+    } else {
+      await Quagga.CameraAccess.disableTorch();
+      torchEnabled = false;
+    }
+    document.getElementById("scannerTorch").textContent = torchEnabled ? "⚡ Flaş Kapat" : "⚡ Flaş Aç";
+  } catch (err) {
+    mesajGoster("Bu cihazda flaş kontrolü desteklenmiyor.", "error");
+  }
+}
+
+// =====================================
+// MENÜ VE BUTON BAĞLANTILARI
+// =====================================
+function menuAc() {
+  document.getElementById("sideDrawer").classList.add("show");
+  document.getElementById("drawerBackdrop").classList.add("show");
+  document.getElementById("sideDrawer").setAttribute("aria-hidden", "false");
+}
+function menuKapat() {
+  document.getElementById("sideDrawer").classList.remove("show");
+  document.getElementById("drawerBackdrop").classList.remove("show");
+  document.getElementById("sideDrawer").setAttribute("aria-hidden", "true");
+}
+
+document.getElementById("menuBtn").addEventListener("click", menuAc);
+document.getElementById("drawerBackdrop").addEventListener("click", menuKapat);
+document.getElementById("bellBtn").addEventListener("click", bildirimPenceresiniAc);
+document.getElementById("refreshBtn").addEventListener("click", urunleriGetir);
+document.getElementById("addBtn").addEventListener("click", yeniUrunPenceresiniAc);
+document.getElementById("araBtn").addEventListener("click", () => urunAra());
+document.getElementById("urunKodu").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); urunAra(); } });
+document.getElementById("cameraBtn").addEventListener("click", startScanner);
+document.getElementById("scannerClose").addEventListener("click", stopScanner);
+document.getElementById("scannerTorch").addEventListener("click", toggleScannerTorch);
+document.getElementById("productOverlay").addEventListener("click", e => { if (e.target.id === "productOverlay") urunPenceresiniKapat(); });
+document.getElementById("notificationOverlay").addEventListener("click", e => { if (e.target.id === "notificationOverlay") bildirimPenceresiniKapat(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if (scannerOpen) stopScanner();
+    else if (document.getElementById("productOverlay").classList.contains("show")) urunPenceresiniKapat();
+    else if (document.getElementById("notificationOverlay").classList.contains("show")) bildirimPenceresiniKapat();
+    else menuKapat();
+  }
+});
+
+// =====================================
+// UYGULAMAYI BAŞLAT
+// =====================================
+if (!tg || !tg.initData) {
+  document.getElementById("urunListesi").textContent = "Telegram oturumu bulunamadı. Lütfen sayfayı Telegram Mini App içinden açın.";
+} else {
+  urunleriGetir();
+}
+</script>
+</body>
+</html>
