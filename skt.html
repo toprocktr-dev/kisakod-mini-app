@@ -7,6 +7,7 @@
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
 <style>
 :root {
@@ -497,6 +498,9 @@ let scannerInitialized = false;
 let scannerOpen = false;
 let scannerDetected = false;
 let torchEnabled = false;
+let qrTaramaDongusuId = null;
+let qrCanvas = null;
+let qrContext = null;
 
 // =====================================
 // MESAJ VE API İŞLEMLERİ
@@ -944,16 +948,88 @@ async function urunuSil(kayitId) {
 // =====================================
 // BARKOD OKUYUCU - QUAGGA2
 // =====================================
-function scannerDetectedHandler(result) {
-  if (!result || !result.codeResult || scannerDetected) return;
-  const raw = String(result.codeResult.code || "").trim();
-  if (!raw) return;
+function scannerKoduIslendi(kod) {
+  if (scannerDetected || !kod) return;
+
   scannerDetected = true;
+
   stopScanner();
-  document.getElementById("urunKodu").value = raw;
-  urunAra(raw);
+
+  const input = document.getElementById("urunKodu");
+  input.value = kod;
+
+  // Okunan kodla otomatik ürün araması
+  urunAra(kod);
 }
 
+function scannerDetectedHandler(result) {
+  if (!result || !result.codeResult || scannerDetected) return;
+
+  const barkod = String(result.codeResult.code || "").trim();
+
+  if (!barkod) return;
+
+  // Normal barkod okunduğunda otomatik arama
+  scannerKoduIslendi(barkod);
+}
+function qrKodunuTara() {
+  if (!scannerOpen || !scannerInitialized || scannerDetected) return;
+
+  const video = document.querySelector("#scannerViewport video");
+
+  if (
+    video &&
+    video.readyState === video.HAVE_ENOUGH_DATA &&
+    video.videoWidth > 0 &&
+    video.videoHeight > 0
+  ) {
+    if (!qrCanvas) {
+      qrCanvas = document.createElement("canvas");
+      qrContext = qrCanvas.getContext("2d", {
+        willReadFrequently: true
+      });
+    }
+
+    qrCanvas.width = video.videoWidth;
+    qrCanvas.height = video.videoHeight;
+
+    qrContext.drawImage(
+      video,
+      0,
+      0,
+      qrCanvas.width,
+      qrCanvas.height
+    );
+
+    const goruntu = qrContext.getImageData(
+      0,
+      0,
+      qrCanvas.width,
+      qrCanvas.height
+    );
+
+    if (window.jsQR) {
+      const qrSonuc = jsQR(
+        goruntu.data,
+        goruntu.width,
+        goruntu.height,
+        { inversionAttempts: "dontInvert" }
+      );
+
+      if (qrSonuc && qrSonuc.data) {
+        const sadeceRakamlar = String(qrSonuc.data).replace(/\D/g, "");
+        const urunKodu = sadeceRakamlar.substring(0, 7);
+
+        if (urunKodu.length === 7) {
+          scannerKoduIslendi(urunKodu);
+          return;
+        }
+      }
+    }
+  }
+
+  qrTaramaDongusuId = requestAnimationFrame(qrKodunuTara);
+}
 function startScanner() {
   const overlay = document.getElementById("scannerOverlay");
   const viewport = document.getElementById("scannerViewport");
@@ -991,13 +1067,27 @@ function startScanner() {
       return;
     }
     scannerInitialized = true;
-    if (!scannerOpen) { stopScanner(); return; }
-    Quagga.start();
+
+if (!scannerOpen) {
+  stopScanner();
+  return;
+}
+
+Quagga.start();
+
+// Barkod ve QR kod taraması birlikte çalışır
+qrCanvas = null;
+qrContext = null;
+qrTaramaDongusuId = requestAnimationFrame(qrKodunuTara);
   });
 }
 
 function stopScanner() {
   scannerOpen = false;
+  if (qrTaramaDongusuId !== null) {
+  cancelAnimationFrame(qrTaramaDongusuId);
+  qrTaramaDongusuId = null;
+}
   if (window.Quagga) {
     Quagga.offDetected(scannerDetectedHandler);
     if (torchEnabled && Quagga.CameraAccess && Quagga.CameraAccess.disableTorch) {
