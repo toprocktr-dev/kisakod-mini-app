@@ -135,7 +135,56 @@ textarea.form-control { min-height: 62px; resize: vertical; }
 .search-result strong { display: block; color: #263546; font-size: 12px; }
 .search-result small { display: block; margin-top: 4px; color: #7b8794; font-size: 10px; }
 .search-result:active { background: #eaf5fc; }
+/* ÜRÜN ARANIYOR PENCERESİ */
+#aramaLoadingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 30, 45, .45);
+}
 
+#aramaLoadingOverlay.show {
+  display: flex;
+}
+
+.arama-loading-kart {
+  width: 100%;
+  max-width: 260px;
+  padding: 25px 18px;
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0,0,0,.16);
+}
+
+.arama-spinner {
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 14px;
+  border: 4px solid #e5edf5;
+  border-top-color: #1688e8;
+  border-radius: 50%;
+  animation: aramaDon .8s linear infinite;
+}
+
+@keyframes aramaDon {
+  to { transform: rotate(360deg); }
+}
+
+.arama-loading-kart strong {
+  display: block;
+  font-size: 14px;
+}
+
+.arama-loading-kart p {
+  margin: 7px 0 0;
+  color: #778396;
+  font-size: 11px;
+}
 /* KAMERA PENCERESİ */
 .scanner-overlay { position: fixed; inset: 0; z-index: 300; display: none; flex-direction: column; background: #0d1117; color: white; }
 .scanner-overlay.show { display: flex; }
@@ -337,9 +386,18 @@ textarea.form-control { min-height: 62px; resize: vertical; }
       <div class="form-group">
         <label for="urunKodu">Ürün Kodu</label>
         <div class="code-row">
-          <input class="form-control" id="urunKodu" type="text" maxlength="100" placeholder="Ürün kodunu girin" required>
+         <input class="form-control" id="urunKodu" type="text"
+       inputmode="text" autocomplete="off" autocapitalize="off"
+       spellcheck="false" maxlength="100"
+       placeholder="Ürün kodunu girin" required>
           <button class="search-btn" id="araBtn" type="button">ARA</button>
-          <button class="camera-btn" id="cameraBtn" type="button" aria-label="Barkod okut">▥</button>
+         <button class="camera-btn" id="cameraBtn" type="button" aria-label="Barkod okut" title="Barkod okut">
+  <svg width="25" height="25" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" stroke-width="1.8"
+       stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 5v14 M6 5v14 M9 5v14 M12 5v14 M15 5v14 M18 5v14 M21 5v14"/>
+  </svg>
+</button>
         </div>
         <div id="aramaDurum">Ürün kodunu veya barkodu yazıp ARA butonuna basın. Bulunamazsa bilgileri elle girebilirsiniz.</div>
         <div id="aramaSonuclari" class="search-results"></div>
@@ -383,6 +441,15 @@ textarea.form-control { min-height: 62px; resize: vertical; }
   <button class="drawer-action" type="button" onclick="menuKapat(); yeniUrunPenceresiniAc();">✚ Yeni ürün ekle</button>
 </aside>
 
+  <!-- ÜRÜN ARAMA YÜKLENİYOR -->
+<div id="aramaLoadingOverlay" aria-hidden="true">
+  <div class="arama-loading-kart">
+    <div class="arama-spinner"></div>
+    <strong>Ürünler aranıyor...</strong>
+    <p>Lütfen bekleyin.</p>
+  </div>
+</div>
+  
 <!-- BARKOD OKUYUCU -->
 <div class="scanner-overlay" id="scannerOverlay" aria-hidden="true">
   <div class="scanner-head">
@@ -608,7 +675,7 @@ function yeniUrunPenceresiniAc() {
   formuTemizle();
   document.getElementById("productOverlay").classList.add("show");
   document.getElementById("productOverlay").setAttribute("aria-hidden", "false");
-  setTimeout(() => document.getElementById("urunKodu").focus(), 100);
+  document.getElementById("urunKodu").focus();
 }
 function urunPenceresiniKapat() {
   stopScanner();
@@ -678,7 +745,17 @@ function urunAramaAlanlariniDoldur(urun, sorgu) {
     : "Ürün kodu alındı. Ürün adını elle girebilirsiniz.";
   document.getElementById("aramaSonuclari").innerHTML = "";
 }
+function aramaPenceresiniAc() {
+  const pencere = document.getElementById("aramaLoadingOverlay");
+  pencere.classList.add("show");
+  pencere.setAttribute("aria-hidden", "false");
+}
 
+function aramaPenceresiniKapat() {
+  const pencere = document.getElementById("aramaLoadingOverlay");
+  pencere.classList.remove("show");
+  pencere.setAttribute("aria-hidden", "true");
+}
 async function urunAra(scannedCode) {
   const input = document.getElementById("urunKodu");
   const button = document.getElementById("araBtn");
@@ -692,6 +769,7 @@ async function urunAra(scannedCode) {
   button.disabled = true;
   document.getElementById("cameraBtn").disabled = true;
   document.getElementById("aramaDurum").textContent = "Ürünler aranıyor...";
+  aramaPenceresiniAc();
   document.getElementById("aramaSonuclari").innerHTML = "";
   try {
     if (!tg || !tg.initData) throw new Error("Telegram oturumu alınamadı. Sayfayı bot içinden açın.");
@@ -755,9 +833,10 @@ async function urunAra(scannedCode) {
     console.error("SKT ürün arama hatası:", err);
     document.getElementById("aramaDurum").textContent = "Arama yapılamadı: " + err.message + " Ürün bilgilerini elle girebilirsiniz.";
   } finally {
-    button.disabled = false;
-    document.getElementById("cameraBtn").disabled = false;
-  }
+  aramaPenceresiniKapat();
+  button.disabled = false;
+  document.getElementById("cameraBtn").disabled = false;
+}
 }
 
 // =====================================
