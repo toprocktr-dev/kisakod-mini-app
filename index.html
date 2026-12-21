@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.3.8";
+const KISAKOD_SURUM = "1.3.9";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -873,7 +873,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.3.8</span>
+    <span class="app-version">v.1.3.9</span>
   </div>
 
   <div class="search-row">
@@ -2326,7 +2326,8 @@ menuPosters.addEventListener("click", function() {
 
     afisFrame.contentWindow.postMessage({
       type: "KISAKOD_TG_AUTH",
-      initData: window.kisakodTelegramInitData
+      initData: window.kisakodTelegramInitData,
+      platform: telegramWebApp ? telegramWebApp.platform : "unknown"
     }, "https://toprocktr-dev.github.io");
 
   };
