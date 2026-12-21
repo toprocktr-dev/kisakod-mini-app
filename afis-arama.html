@@ -170,6 +170,9 @@ img {
     const searchInput = document.getElementById('searchInput');
 const searchNotice = document.getElementById('searchNotice');
 let searchTimer = null;
+let telegramInitData = "";
+let telegramPlatform = "unknown";
+let lastLoggedQuery = "";
     const posterCount = document.getElementById('posterCount');
     const viewer = document.getElementById('viewer');
     const viewerImage = document.getElementById('viewerImage');
@@ -259,6 +262,43 @@ posterCount.textContent = countToShow.toLocaleString('tr-TR');
   })).filter(group => group.items.length);
 
   renderGroups(filtered);
+}
+
+// Arama tamamlandığında BOT_LOG'a tek kayıt gönder.
+async function afisAramaLogGonder() {
+  const query = searchInput.value.trim();
+
+  if (!query) {
+    lastLoggedQuery = "";
+    return;
+  }
+
+  // Aynı arama metni için tekrar tekrar kayıt oluşturma.
+  if (query === lastLoggedQuery) return;
+  lastLoggedQuery = query;
+
+  const sonucSayisi = groupedPosters.reduce(
+    (toplam, grup) => toplam + grup.items.length,
+    0
+  );
+
+  const params = new URLSearchParams({
+    func: "AFIS_ARAMA_LOG",
+    initData: telegramInitData,
+    query: query,
+    sonucSayisi: String(sonucSayisi),
+    platform: telegramPlatform
+  });
+
+  try {
+    await fetch(`${API_URL}?${params.toString()}`, {
+      method: "GET",
+      cache: "no-store"
+    });
+  } catch (error) {
+    // Log gönderilememesi afiş arama ekranını etkilemesin.
+    console.warn("Afiş arama logu gönderilemedi:", error);
+  }
 }
 
     function openViewer(groupIndex) {
@@ -387,6 +427,7 @@ async function loadPosters(initData) {
   searchTimer = setTimeout(() => {
     applySearch();
     searchNotice.classList.remove('show');
+    afisAramaLogGonder();
   }, 1500);
 });
     document.getElementById('closeViewer').addEventListener('click', closeViewer);
@@ -431,6 +472,9 @@ window.addEventListener("message", function(event) {
     : "";
 
   if (!initData) return;
+
+  telegramInitData = initData;
+  telegramPlatform = String(event.data.platform || "unknown").toLowerCase();
 
   afisYuklemeBaslatildi = true;
   loadPosters(initData);
