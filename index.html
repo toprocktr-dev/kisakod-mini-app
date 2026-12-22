@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.4.0";
+const KISAKOD_SURUM = "1.4.1";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -873,7 +873,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.4.0</span>
+    <span class="app-version">v.1.4.1</span>
   </div>
 
   <div class="search-row">
@@ -1268,10 +1268,55 @@ async function getTelegramInitData() {
 const SPOT_PRODUCTS_URL =
   "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec?func=SPOT_ÜRÜNLER";
 const SPOT_CACHE_KEY = "kisakod_spot_urunler_v1";
+const SPOT_DB_NAME = "KisaKodPlusDB";
+const SPOT_DB_VERSION = 1;
+const SPOT_STORE_NAME = "spotUrunler";
 
 let tumUrunler = [];
 let spotVerisiHazir = false;
 let spotGuncellemePromise = null;
+let spotDbPromise = null;
+
+function spotVeritabaniAc() {
+  if (spotDbPromise) return spotDbPromise;
+  spotDbPromise = new Promise(function(resolve, reject) {
+    if (!window.indexedDB) {
+      reject(new Error("Bu tarayıcı IndexedDB desteği sunmuyor."));
+      return;
+    }
+    const request = indexedDB.open(SPOT_DB_NAME, SPOT_DB_VERSION);
+    request.onupgradeneeded = function() {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(SPOT_STORE_NAME)) {
+        db.createObjectStore(SPOT_STORE_NAME, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = function() { resolve(request.result); };
+    request.onerror = function() { reject(request.error || new Error("Cihaz veritabanı açılamadı.")); };
+  });
+  return spotDbPromise;
+}
+
+async function spotIndexedDBOku() {
+  const db = await spotVeritabaniAc();
+  return new Promise(function(resolve, reject) {
+    const tx = db.transaction(SPOT_STORE_NAME, "readonly");
+    const request = tx.objectStore(SPOT_STORE_NAME).get("liste");
+    request.onsuccess = function() { resolve(request.result || null); };
+    request.onerror = function() { reject(request.error || new Error("Cihazdaki ürün listesi okunamadı.")); };
+  });
+}
+
+async function spotIndexedDBKaydet(products) {
+  const db = await spotVeritabaniAc();
+  return new Promise(function(resolve, reject) {
+    const tx = db.transaction(SPOT_STORE_NAME, "readwrite");
+    tx.objectStore(SPOT_STORE_NAME).put({ id: "liste", savedAt: Date.now(), products: products });
+    tx.oncomplete = function() { resolve(true); };
+    tx.onerror = function() { reject(tx.error || new Error("Ürün listesi cihaza kaydedilemedi.")); };
+    tx.onabort = function() { reject(tx.error || new Error("Ürün listesi kaydı iptal edildi.")); };
+  });
+}
 
 function urunAdiNormalize(metin) {
   return String(metin || "")
@@ -1361,16 +1406,31 @@ function spotJsonUrunleriniAyikla(data) {
   return urunler;
 }
 
-function spotOnbellektenOku() {
+async function spotOnbellektenOku() {
   try {
-    const kayit = JSON.parse(localStorage.getItem(SPOT_CACHE_KEY) || "null");
+    let kayit = await spotIndexedDBOku();
+
+    // Önceki sürümün localStorage kaydını bir defaya mahsus IndexedDB'ye taşı.
+    if ((!kayit || !Array.isArray(kayit.products) || !kayit.products.length) && window.localStorage) {
+      try {
+        const eskiKayit = JSON.parse(localStorage.getItem(SPOT_CACHE_KEY) || "null");
+        if (eskiKayit && Array.isArray(eskiKayit.products) && eskiKayit.products.length) {
+          kayit = eskiKayit;
+          await spotIndexedDBKaydet(eskiKayit.products);
+          try { localStorage.removeItem(SPOT_CACHE_KEY); } catch (_) {}
+        }
+      } catch (tasimaHatasi) {
+        console.warn("Eski ürün önbelleği taşınamadı:", tasimaHatasi);
+      }
+    }
+
     if (!kayit || !Array.isArray(kayit.products) || !kayit.products.length) return false;
     tumUrunler = kayit.products;
     spotVerisiHazir = true;
-    console.log("SPOT ürünleri cihaz hafızasından yüklendi:", tumUrunler.length);
+    console.log("SPOT ürünleri cihaz veritabanından yüklendi:", tumUrunler.length);
     return true;
   } catch (e) {
-    console.warn("SPOT ürün önbelleği okunamadı:", e);
+    console.warn("SPOT cihaz önbelleği okunamadı:", e);
     return false;
   }
 }
@@ -1379,14 +1439,19 @@ async function spotUrunleriniGuncelle(initData) {
   if (spotGuncellemePromise) return spotGuncellemePromise;
 
   spotGuncellemePromise = (async function() {
+    let timeoutId = null;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     try {
-      // SPOT_ÜRÜNLER dışında ürün listesi indiren başka bir API çağrısı yoktur.
+      // Ürün listesi yalnızca SPOT_ÜRÜNLER endpoint'inden alınır.
       const url = SPOT_PRODUCTS_URL + "&initData=" + encodeURIComponent(initData || "");
-      const response = await fetch(url, { method: "GET", cache: "no-store" });
+      const fetchOptions = { method: "GET", cache: "no-store" };
+      if (controller) fetchOptions.signal = controller.signal;
+      timeoutId = setTimeout(function() { if (controller) controller.abort(); }, 25000);
+
+      const response = await fetch(url, fetchOptions);
       if (!response.ok) throw new Error("SPOT_ÜRÜNLER bağlantı hatası: " + response.status);
 
       const data = await response.json();
-      // Olası API yetki yanıtlarını ürün listesi sanma.
       if (data && !Array.isArray(data) && data.success === false) {
         throw new Error(data.message || "SPOT_ÜRÜNLER verisi alınamadı.");
       }
@@ -1395,17 +1460,25 @@ async function spotUrunleriniGuncelle(initData) {
       const yeniJson = JSON.stringify(yeniUrunler);
       const eskiJson = spotVerisiHazir ? JSON.stringify(tumUrunler) : "";
 
-      if (yeniJson !== eskiJson) {
-        localStorage.setItem(SPOT_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), products: yeniUrunler }));
+      if (yeniJson !== eskiJson || !spotVerisiHazir) {
+        await spotIndexedDBKaydet(yeniUrunler);
         tumUrunler = yeniUrunler;
         spotVerisiHazir = true;
-        console.log("SPOT ürünleri cihaz hafızasına kaydedildi/güncellendi:", tumUrunler.length);
+        console.log("SPOT ürünleri IndexedDB'ye kaydedildi/güncellendi:", tumUrunler.length);
       }
+      if (status && !searchInput.value.trim()) status.textContent = "Ürün aramaya hazır. (" + tumUrunler.length.toLocaleString("tr-TR") + " ürün)";
       return true;
     } catch (e) {
-      console.warn("SPOT ürünleri güncellenemedi; varsa cihaz kopyası kullanılmaya devam edilecek:", e);
+      const mesaj = e && e.name === "AbortError" ? "SPOT ürün listesi bağlantısı zaman aşımına uğradı." : (e.message || "SPOT ürün listesi alınamadı.");
+      console.warn("SPOT ürünleri güncellenemedi:", e);
+      if (spotVerisiHazir) {
+        if (status && !searchInput.value.trim()) status.textContent = "Ürün aramaya hazır. Kayıtlı liste kullanılıyor; güncelleme yapılamadı.";
+      } else {
+        if (status) status.textContent = "❌ Ürün listesi alınamadı: " + mesaj;
+      }
       return false;
     } finally {
+      if (timeoutId) clearTimeout(timeoutId);
       spotGuncellemePromise = null;
     }
   })();
@@ -1448,8 +1521,8 @@ function urunOnerileriniGoster() {
   productSuggestions.style.display = "block";
 }
 
-// Sayfa açılır açılmaz kayıtlı ürünleri belleğe al; indirme arka planda sessizce yapılır.
-spotOnbellektenOku();
+// Sayfa açılır açılmaz cihazdaki SPOT listesini yükle.
+const spotOnbellekYukleme = spotOnbellektenOku();
 
 let otomatikAramaZamanlayici = null;
 searchInput.addEventListener("input", function() {
@@ -1572,6 +1645,7 @@ function searchProducts(force = false) {
  *************************************************/
 
 let gosterilenUrunSayisi = 0;
+let aramaSonuclari = [];
 
 const ILK_GOSTERIM = 20;
 const SONRAKI_GOSTERIM = 10;
@@ -1579,13 +1653,11 @@ const SONRAKI_GOSTERIM = 10;
 function renderResults(data) {
   results.innerHTML = "";
 
-  tumUrunler = Array.isArray(data)
-    ? data
-    : [];
-
+  // Ana SPOT ürün listesini değiştirme; yalnızca ekrandaki arama sonuçlarını tut.
+  aramaSonuclari = Array.isArray(data) ? data : [];
   gosterilenUrunSayisi = 0;
 
-  if (tumUrunler.length === 0) {
+  if (aramaSonuclari.length === 0) {
     status.textContent = "❌ Ürün bulunamadı.";
 
     results.innerHTML =
@@ -1595,7 +1667,7 @@ function renderResults(data) {
   }
 
   status.textContent =
-    tumUrunler.length + " ürün bulundu.";
+    aramaSonuclari.length + " ürün bulundu.";
 
   sonrakiUrunleriGoster(ILK_GOSTERIM);
 }
@@ -1739,11 +1811,11 @@ function sonrakiUrunleriGoster(adet) {
 
   const bitis = Math.min(
     gosterilenUrunSayisi + adet,
-    tumUrunler.length
+    aramaSonuclari.length
   );
 
   for (let i = baslangic; i < bitis; i++) {
-    results.appendChild(urunKartiOlustur(tumUrunler[i], false));
+    results.appendChild(urunKartiOlustur(aramaSonuclari[i], false));
   }
 
   gosterilenUrunSayisi = bitis;
@@ -1751,7 +1823,7 @@ function sonrakiUrunleriGoster(adet) {
   status.textContent =
     gosterilenUrunSayisi +
     " / " +
-    tumUrunler.length +
+    aramaSonuclari.length +
     " ürün gösteriliyor.";
 }
 
@@ -2077,6 +2149,9 @@ document.addEventListener("DOMContentLoaded", async function() {
   telegramWebApp.ready();
   telegramWebApp.expand();
 
+  // Önce cihazdaki listeyi yükle; böylece kayıtlı kullanıcı aramaya hemen başlayabilir.
+  await spotOnbellekYukleme;
+
   progressGoster(
     "Telegram doğrulanıyor...",
     "Sunucu üzerinden Telegram bağlantısı kontrol ediliyor."
@@ -2116,12 +2191,18 @@ const url =
       return;
     }
 
-    status.textContent = "Ürün aramaya hazır.";
-window.kisakodTelegramInitData = initData;
-window.kisakodTelegramDogrulandi = true;
-    // Önbellek varsa arama hemen kullanılabilir; güncel SPOT JSON arka planda sessizce kontrol edilir.
-    if (!spotVerisiHazir) status.textContent = "Ürün listesi hazırlanıyor...";
-    spotUrunleriniGuncelle(initData);
+    window.kisakodTelegramInitData = initData;
+    window.kisakodTelegramDogrulandi = true;
+
+    if (spotVerisiHazir) {
+      status.textContent = "Ürün aramaya hazır. (" + tumUrunler.length.toLocaleString("tr-TR") + " ürün)";
+      // Kayıtlı liste kullanılırken güncel SPOT JSON arka planda kontrol edilir.
+      spotUrunleriniGuncelle(initData);
+    } else {
+      status.textContent = "Ürün listesi ilk kez indiriliyor...";
+      // İlk kurulumda indirme ve cihaz kaydı tamamlanmadan hazır mesajı gösterilmez.
+      await spotUrunleriniGuncelle(initData);
+    }
 
   } catch (err) {
     console.error("Açılış doğrulama hatası:", err);
