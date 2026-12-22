@@ -63,8 +63,8 @@
     .close-btn{width:40px;height:40px;border-radius:50%;font-size:27px;line-height:1}
     .counter{font-size:14px;font-weight:700;background:rgba(255,255,255,.16);border-radius:20px;padding:8px 14px;letter-spacing:.4px}
     .viewer-date{color:#cbd0d8;font-size:12px;text-align:center;padding:0 12px 8px}
-    .viewer-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-    #viewerImage{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none}
+    .viewer-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;overscroll-behavior:contain}
+    #viewerImage{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none;transform:translate(0px,0px) scale(1);transform-origin:center center;transition:transform .08s ease-out;will-change:transform}
     .nav-btn{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:52px;border-radius:12px;font-size:25px;z-index:2}
     .nav-btn:disabled{opacity:.22}
     #prevBtn{left:9px}#nextBtn{right:9px}
@@ -314,6 +314,7 @@ async function afisAramaLogGonder() {
     function showActiveImage() {
       const item = activeImages[activeIndex];
       if (!item) return;
+      resetZoom();
       viewerImage.src = item.link;
       viewerImage.alt = `${item.date} tarihli afiş ${activeIndex + 1}`;
       imageCounter.textContent = `${activeIndex + 1} / ${activeImages.length}`;
@@ -330,6 +331,7 @@ async function afisAramaLogGonder() {
     }
 
     function closeViewer() {
+      resetZoom();
       viewer.classList.remove('open');
       viewerImage.removeAttribute('src');
       document.body.style.overflow = '';
@@ -441,22 +443,108 @@ async function loadPosters(initData) {
       if (event.key === 'ArrowRight') moveImage(1);
     });
 
-    let touchStartX = 0;
-    let touchStartY = 0;
     const stage = document.getElementById('viewerStage');
+    let zoomScale = 1;
+    let panX = 0;
+    let panY = 0;
+    let gestureStartX = 0;
+    let gestureStartY = 0;
+    let gestureStartPanX = 0;
+    let gestureStartPanY = 0;
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let lastTapTime = 0;
+
+    function clampPan() {
+      const maxX = Math.max(0, (viewerImage.clientWidth * zoomScale - stage.clientWidth) / 2);
+      const maxY = Math.max(0, (viewerImage.clientHeight * zoomScale - stage.clientHeight) / 2);
+      panX = Math.max(-maxX, Math.min(maxX, panX));
+      panY = Math.max(-maxY, Math.min(maxY, panY));
+    }
+
+    function paintZoom() {
+      clampPan();
+      viewerImage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+    }
+
+    function resetZoom() {
+      zoomScale = 1;
+      panX = 0;
+      panY = 0;
+      if (viewerImage) viewerImage.style.transform = 'translate(0px, 0px) scale(1)';
+    }
+
+    function setZoom(value) {
+      zoomScale = Math.max(1, Math.min(4, value));
+      if (zoomScale === 1) { panX = 0; panY = 0; }
+      paintZoom();
+    }
+
+    function touchDistance(a, b) {
+      return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+    }
+
     stage.addEventListener('touchstart', event => {
-      if (event.touches.length !== 1) return;
-      touchStartX = event.touches[0].clientX;
-      touchStartY = event.touches[0].clientY;
+      if (event.touches.length === 2) {
+        pinchStartDistance = touchDistance(event.touches[0], event.touches[1]);
+        pinchStartScale = zoomScale;
+      } else if (event.touches.length === 1) {
+        const touch = event.touches[0];
+        gestureStartX = touch.clientX;
+        gestureStartY = touch.clientY;
+        gestureStartPanX = panX;
+        gestureStartPanY = panY;
+        swipeStartX = touch.clientX;
+        swipeStartY = touch.clientY;
+        const now = Date.now();
+        if (now - lastTapTime < 300) {
+          setZoom(zoomScale > 1 ? 1 : 2);
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now;
+        }
+      }
     }, { passive: true });
+
+    stage.addEventListener('touchmove', event => {
+      if (event.touches.length === 2) {
+        event.preventDefault();
+        const distance = touchDistance(event.touches[0], event.touches[1]);
+        if (pinchStartDistance) setZoom(pinchStartScale * distance / pinchStartDistance);
+      } else if (event.touches.length === 1 && zoomScale > 1) {
+        event.preventDefault();
+        const touch = event.touches[0];
+        panX = gestureStartPanX + touch.clientX - gestureStartX;
+        panY = gestureStartPanY + touch.clientY - gestureStartY;
+        paintZoom();
+      }
+    }, { passive: false });
+
     stage.addEventListener('touchend', event => {
-      if (!touchStartX || !event.changedTouches.length) return;
-      const dx = event.changedTouches[0].clientX - touchStartX;
-      const dy = event.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) moveImage(dx < 0 ? 1 : -1);
-      touchStartX = 0;
-      touchStartY = 0;
+      if (zoomScale === 1 && event.changedTouches.length && swipeStartX) {
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - swipeStartX;
+        const dy = touch.clientY - swipeStartY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) moveImage(dx < 0 ? 1 : -1);
+      }
+      if (event.touches.length < 2) pinchStartDistance = 0;
+      if (event.touches.length === 0) { swipeStartX = 0; swipeStartY = 0; }
     }, { passive: true });
+
+    stage.addEventListener('dblclick', event => {
+      if (event.target.closest('.nav-btn')) return;
+      setZoom(zoomScale > 1 ? 1 : 2);
+    });
+
+    stage.addEventListener('wheel', event => {
+      if (event.target.closest('.nav-btn')) return;
+      event.preventDefault();
+      setZoom(zoomScale + (event.deltaY < 0 ? 0.25 : -0.25));
+    }, { passive: false });
+
+    viewerImage.addEventListener('load', resetZoom);
 
     // Telegram doğrulaması için ana sayfadan initData bekle
 let afisYuklemeBaslatildi = false;
