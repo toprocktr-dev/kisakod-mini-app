@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.3.9";
+const KISAKOD_SURUM = "1.4.0";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -873,7 +873,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.3.9</span>
+    <span class="app-version">v.1.4.0</span>
   </div>
 
   <div class="search-row">
@@ -1263,14 +1263,20 @@ async function getTelegramInitData() {
 
 
 // =====================================
-// ÜRÜN ADLARI - YEREL ÖNBELLEK
+// SPOT ÜRÜNLER - TELEFONDA YEREL ÖNBELLEK
 // =====================================
 
-const PRODUCT_NAMES_KEY = "kisakod_product_names_v1";
+const SPOT_CACHE_DB = "kisakod_spot_db";
+const SPOT_CACHE_STORE = "veriler";
+const SPOT_CACHE_KEY = "spot_urunler_v1";
+const SPOT_CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 saat
+const SPOT_MAX_RESULTS = 70;
+const SPOT_SEARCH_DELAY = 1500; // Afiş aramasıyla aynı: 1,5 saniye
 
-let tumUrunAdlari = [];
+let spotUrunler = [];
+let spotSearchTimer = null;
+let spotDbPromise = null;
 
-// Türkçe karakter uyumlu arama
 function urunAdiNormalize(metin) {
   return String(metin || "")
     .toLocaleLowerCase("tr-TR")
@@ -1279,147 +1285,191 @@ function urunAdiNormalize(metin) {
     .replace(/ı/g, "i");
 }
 
-// Önbellekten ürün adlarını oku
-function urunAdlariOnbellektenOku() {
-  try {
-    const kayit = JSON.parse(
-      localStorage.getItem(PRODUCT_NAMES_KEY) || "[]"
-    );
+function spotDbAc() {
+  if (spotDbPromise) return spotDbPromise;
 
-    tumUrunAdlari = Array.isArray(kayit)
-      ? kayit.filter(ad => typeof ad === "string")
-      : [];
-
-  } catch (e) {
-    tumUrunAdlari = [];
-  }
-}
-
-// Ürün adlarını ayrı READ_PRODUCT_NAMES API adresinden yükle.
-// Ürün arama API_URL adresi aynen korunur.
-async function urunAdlariniYukle() {
-  try {
-    const url = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec?func=READ_PRODUCT_NAMES";
-
-    const response = await fetch(url, {
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error("READ_PRODUCT_NAMES bağlantı hatası: " + response.status);
+  spotDbPromise = new Promise(function(resolve, reject) {
+    if (!window.indexedDB) {
+      reject(new Error("Bu tarayıcı IndexedDB desteklemiyor."));
+      return;
     }
 
-    const data = await response.json();
-
-    // READ_PRODUCT_NAMES doğrudan ürün adlarından oluşan dizi döndürür.
-    if (!Array.isArray(data)) {
-      throw new Error("READ_PRODUCT_NAMES beklenen dizi verisini döndürmedi.");
-    }
-
-    const adlar = [...new Set(
-      data
-        .filter(ad => typeof ad === "string")
-        .map(ad => ad.trim())
-        .filter(ad => ad.length > 0)
-    )];
-
-    if (!adlar.length) {
-      throw new Error("READ_PRODUCT_NAMES boş ürün listesi döndürdü.");
-    }
-
-    tumUrunAdlari = adlar;
-    localStorage.setItem(PRODUCT_NAMES_KEY, JSON.stringify(adlar));
-    console.log("Ürün öneri listesi READ_PRODUCT_NAMES üzerinden güncellendi:", adlar.length);
-
-  } catch (e) {
-    console.warn("Ürün adları yüklenemedi; kayıtlı önbellek kullanılacak:", e);
-  }
-}
-
-// Ürün önerilerini göster
-function urunOnerileriniGoster() {
-
-  if (!productSuggestions || !searchInput) return;
-
-  const aranan = urunAdiNormalize(
-    searchInput.value.trim()
-  );
-
-  productSuggestions.innerHTML = "";
-
-  if (aranan.length < 3 || tumUrunAdlari.length === 0) {
-    productSuggestions.style.display = "none";
-    return;
-  }
-
-  const bulunanlar = tumUrunAdlari
-    .filter(ad =>
-      urunAdiNormalize(ad).includes(aranan)
-    )
-    .slice(0, 10);
-
-  if (bulunanlar.length === 0) {
-    productSuggestions.style.display = "none";
-    return;
-  }
-
-  bulunanlar.forEach(function(ad) {
-
-    const item = document.createElement("div");
-
-    item.className = "product-suggestion-item";
-    item.textContent = ad;
-
-    item.addEventListener("click", function() {
-
-      searchInput.value = ad;
-
-      productSuggestions.style.display = "none";
-
-      const recent = document.getElementById("recentSearches");
-      if (recent) recent.style.display = "none";
-
-      searchProducts(true);
-    });
-
-    productSuggestions.appendChild(item);
+    const request = indexedDB.open(SPOT_CACHE_DB, 1);
+    request.onupgradeneeded = function() {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(SPOT_CACHE_STORE)) {
+        db.createObjectStore(SPOT_CACHE_STORE);
+      }
+    };
+    request.onsuccess = function() { resolve(request.result); };
+    request.onerror = function() { reject(request.error); };
   });
 
-  productSuggestions.style.display = "block";
+  return spotDbPromise;
 }
 
-// Sayfa açılırken önce önbelleği oku
-urunAdlariOnbellektenOku();
+async function spotCacheOku() {
+  try {
+    const db = await spotDbAc();
+    return await new Promise(function(resolve, reject) {
+      const tx = db.transaction(SPOT_CACHE_STORE, "readonly");
+      const request = tx.objectStore(SPOT_CACHE_STORE).get(SPOT_CACHE_KEY);
+      request.onsuccess = function() { resolve(request.result || null); };
+      request.onerror = function() { reject(request.error); };
+    });
+  } catch (e) {
+    console.warn("Spot ürün önbelleği okunamadı:", e);
+    return null;
+  }
+}
 
-// Yazarken önerileri göster
-searchInput.addEventListener("input", function() {
+async function spotCacheKaydet(kayit) {
+  const db = await spotDbAc();
+  return new Promise(function(resolve, reject) {
+    const tx = db.transaction(SPOT_CACHE_STORE, "readwrite");
+    tx.objectStore(SPOT_CACHE_STORE).put(kayit, SPOT_CACHE_KEY);
+    tx.oncomplete = function() { resolve(true); };
+    tx.onerror = function() { reject(tx.error); };
+    tx.onabort = function() { reject(tx.error); };
+  });
+}
 
-  const recent = document.getElementById("recentSearches");
+function spotSatirlariniUrunlereCevir(rows) {
+  if (!Array.isArray(rows) || !rows.length) return [];
 
-  if (recent) recent.style.display = "none";
-
-  urunOnerileriniGoster();
-});
-
-// Dışarı tıklanınca önerileri kapat
-document.addEventListener("click", function(e) {
-
-  if (
-    !e.target.closest("#searchInput") &&
-    !e.target.closest("#productSuggestions")
-  ) {
-    productSuggestions.style.display = "none";
+  let basliklar = [];
+  let veriSatirlari = rows;
+  if (Array.isArray(rows[0])) {
+    basliklar = rows[0].map(v => String(v || "").trim().toLocaleUpperCase("tr-TR"));
+    const gerekliBasliklar = ["KOD", "ACIKLAMA", "BARKOD"];
+    const baslikVar = gerekliBasliklar.some(h => basliklar.includes(h));
+    if (baslikVar) veriSatirlari = rows.slice(1);
   }
 
+  const kolon = function(ad, varsayilan) {
+    const i = basliklar.indexOf(ad);
+    return i >= 0 ? i : varsayilan;
+  };
+  const kodIndex = kolon("KOD", 0);
+  const aciklamaIndex = kolon("ACIKLAMA", 1);
+  const barkodIndex = kolon("BARKOD", 2);
+
+  return veriSatirlari.map(function(row) {
+    if (Array.isArray(row)) {
+      return {
+        urunKodu: String(row[kodIndex] ?? "").trim(),
+        kod: String(row[aciklamaIndex] ?? "").trim(),
+        barkod: String(row[barkodIndex] ?? "").trim(),
+        fiyat: "",
+        tarih: "",
+        link: ""
+      };
+    }
+    if (row && typeof row === "object") {
+      return {
+        urunKodu: String(row.KOD ?? row.kod ?? row.urunKodu ?? "").trim(),
+        kod: String(row.ACIKLAMA ?? row.aciklama ?? row.kod ?? "").trim(),
+        barkod: String(row.BARKOD ?? row.barkod ?? "").trim(),
+        fiyat: "",
+        tarih: "",
+        link: ""
+      };
+    }
+    return null;
+  }).filter(u => u && (u.kod || u.urunKodu || u.barkod));
+}
+
+async function spotUrunleriniIndir() {
+  const initData = await getTelegramInitData();
+  if (!initData) throw new Error("Telegram doğrulaması alınamadı.");
+
+  const url = API_URL +
+    "?func=SPOT_ÜRÜNLER&initData=" + encodeURIComponent(initData);
+  const response = await fetch(url, { method: "GET", cache: "no-store" });
+  if (!response.ok) throw new Error("SPOT_ÜRÜNLER bağlantı hatası: " + response.status);
+
+  const data = await response.json();
+  if (!data || data.success !== true || data.authorized !== true || !Array.isArray(data.products)) {
+    throw new Error(data && data.message ? data.message : "Spot ürün verisi alınamadı.");
+  }
+
+  const urunler = spotSatirlariniUrunlereCevir(data.products);
+  if (!urunler.length) throw new Error("SPOT_ÜRÜNLER listesi boş veya beklenen biçimde değil.");
+
+  spotUrunler = urunler;
+  await spotCacheKaydet({ savedAt: Date.now(), items: urunler });
+  console.log("SPOT_ÜRÜNLER telefona kaydedildi:", urunler.length);
+  return urunler;
+}
+
+async function spotUrunleriniYukle(forceUpdate = false) {
+  const cached = await spotCacheOku();
+  const cacheGecerli = cached && Array.isArray(cached.items) && cached.items.length;
+
+  if (cacheGecerli) {
+    spotUrunler = cached.items;
+    status.textContent = "📱 Telefona kayıtlı " + spotUrunler.length.toLocaleString("tr-TR") + " spot ürün hazır.";
+  }
+
+  const cacheEski = !cacheGecerli || !cached.savedAt || (Date.now() - cached.savedAt > SPOT_CACHE_MAX_AGE);
+  if (!forceUpdate && cacheGecerli && !cacheEski) return spotUrunler;
+
+  try {
+    if (!cacheGecerli) {
+      progressGoster("Spot ürünler indiriliyor...", "Ürün listesi ilk kez telefona kaydediliyor.");
+    }
+    await spotUrunleriniIndir();
+    status.textContent = "✅ " + spotUrunler.length.toLocaleString("tr-TR") + " spot ürün güncellendi.";
+    return spotUrunler;
+  } catch (e) {
+    console.error("Spot ürün yükleme hatası:", e);
+    if (cacheGecerli) {
+      status.textContent = "⚠️ İnternet güncellemesi yapılamadı. Telefona kayıtlı liste kullanılıyor.";
+      return spotUrunler;
+    }
+    status.textContent = "❌ Spot ürünler yüklenemedi: " + e.message;
+    throw e;
+  } finally {
+    progressGizle();
+  }
+}
+
+// Gerektiğinde güncel spot ürün listesini elle yeniden indir.
+window.spotUrunleriniGuncelle = function() {
+  return spotUrunleriniYukle(true);
+};
+
+function urunOnerileriniGoster() {
+  if (productSuggestions) productSuggestions.style.display = "none";
+}
+
+// Yazma durduktan 1,5 saniye sonra cihazdaki JSON üzerinde ara.
+searchInput.addEventListener("input", function() {
+  const recent = document.getElementById("recentSearches");
+  if (recent) recent.style.display = "none";
+  if (productSuggestions) productSuggestions.style.display = "none";
+
+  clearTimeout(spotSearchTimer);
+  const query = searchInput.value.trim();
+
+  if (query.length < 3) {
+    results.innerHTML = "";
+    status.textContent = query.length
+      ? "🔎 Arama yapmak için en az 3 karakter yazın."
+      : (spotUrunler.length ? spotUrunler.length.toLocaleString("tr-TR") + " spot ürün hazır." : "");
+    return;
+  }
+
+  status.textContent = "🔎 Spot ürünler aranıyor...";
+  spotSearchTimer = setTimeout(function() {
+    searchProducts(true);
+  }, SPOT_SEARCH_DELAY);
 });
 
-// Dışarı dokununca önerileri kapat
+// Dışarı dokununca eski öneri alanını kapat.
 document.addEventListener("click", function(e) {
-  if (
-    !e.target.closest("#searchInput") &&
-    !e.target.closest("#productSuggestions")
-  ) {
-    productSuggestions.style.display = "none";
+  if (!e.target.closest("#searchInput") && !e.target.closest("#productSuggestions")) {
+    if (productSuggestions) productSuggestions.style.display = "none";
   }
 });
 
@@ -1474,95 +1524,33 @@ function sonAramayiSec(index) {
 
   searchProducts(true);
 }
-async function searchProducts(force = false) {
+function searchProducts(force = false) {
   const query = String(searchInput.value || "").trim();
 
-  if (!query) {
+  if (query.length < 3) {
     results.innerHTML = "";
-    status.textContent = "";
+    status.textContent = "🔎 Arama yapmak için en az 3 karakter yazın.";
     return;
   }
 
-  // En az 3 karakter kontrolü
-if (query.length < 3) {
-  results.innerHTML = "";
-  status.textContent =
-    "🔎 Arama yapmak için en az 3 harf yazın.";
-  return;
-}
-
-  if (!force && query === sonArama) {
+  if (!spotUrunler.length) {
+    results.innerHTML = "";
+    status.textContent = "❌ Spot ürün listesi henüz yüklenmedi.";
     return;
   }
 
+  if (!force && query === sonArama) return;
   sonArama = query;
   sonAramayiKaydet(query);
 
-  document.getElementById("recentSearches").style.display = "none";
-  searchButton.disabled = true;
+  const normalizedQuery = urunAdiNormalize(query);
+  const bulunanlar = spotUrunler.filter(function(urun) {
+    return urunAdiNormalize(urun.kod).includes(normalizedQuery) ||
+      String(urun.urunKodu || "").toLocaleLowerCase("tr-TR").includes(query.toLocaleLowerCase("tr-TR")) ||
+      String(urun.barkod || "").includes(query);
+  }).slice(0, SPOT_MAX_RESULTS);
 
-  progressGoster(
-    "Ürünler aranıyor...",
-    "Aradığınız ürünler getiriliyor."
-  );
-
-  status.textContent = "";
-
-  try {
-    const initData = await getTelegramInitData();
-    const platform =
-  window.Telegram?.WebApp?.platform || "unknown";
-
-    if (!initData) {
-      status.textContent =
-        "❌ Telegram doğrulaması alınamadı.";
-      results.innerHTML = "";
-      return;
-    }
-
-    const url =
-  API_URL +
-  "?func=URUN_ARA" +
-  "&initData=" + encodeURIComponent(initData) +
-  "&query=" + encodeURIComponent(query) +
-  "&platform=" + encodeURIComponent(platform);
-
-    const response = await fetch(url, {
-      cache: "no-store"
-    });
-
-    const data = await response.json();
-
-    if (!data || data.success !== true) {
-      status.textContent = data && data.message
-        ? "❌ " + data.message
-        : "❌ Arama yapılamadı.";
-      results.innerHTML = "";
-      return;
-    }
-
-    if (data.authorized !== true) {
-      status.textContent = data.message
-        ? "❌ " + data.message
-        : "❌ Telegram doğrulaması başarısız.";
-      results.innerHTML = "";
-      return;
-    }
-
-    renderResults(
-      Array.isArray(data.products) ? data.products : []
-    );
-
-  } catch (err) {
-    console.error("Ürün arama hatası:", err);
-    results.innerHTML =
-      '<div class="empty">❌ Bağlantı hatası oluştu.</div>';
-    status.textContent = "Bağlantı hatası.";
-
-  } finally {
-    progressGizle();
-    searchButton.disabled = false;
-  }
+  renderResults(bulunanlar);
 }
 
 /*************************************************
@@ -1685,6 +1673,7 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
   price.textContent = fiyatMetni
     ? (/[₺]|\bTL\b/i.test(fiyatMetni) ? fiyatMetni : fiyatMetni + " ₺")
     : "";
+  if (!fiyatMetni) price.style.display = "none";
 
   info.appendChild(heading);
   info.appendChild(price);
@@ -1697,7 +1686,9 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
 
   const date = document.createElement("div");
   date.className = "product-date";
-  date.textContent = "🗓 Satış Tarihi: " + (urun.tarih || "");
+  date.textContent = urun.tarih
+    ? "🗓 Satış Tarihi: " + urun.tarih
+    : (urun.barkod ? "📦 Barkod: " + urun.barkod : "");
 
   const codeGroup = document.createElement("div");
   codeGroup.className = "product-code-group";
@@ -2118,7 +2109,7 @@ const url =
     status.textContent = "Ürün aramaya hazır.";
 window.kisakodTelegramInitData = initData;
 window.kisakodTelegramDogrulandi = true;
-    await urunAdlariniYukle();
+    await spotUrunleriniYukle(false);
 
   } catch (err) {
     console.error("Açılış doğrulama hatası:", err);
