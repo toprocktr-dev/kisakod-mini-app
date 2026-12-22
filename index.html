@@ -1339,43 +1339,65 @@ function spotSatirlariniUrunlereCevir(rows) {
 
   let basliklar = [];
   let veriSatirlari = rows;
+
+  function baslikNormalize(deger) {
+    return String(deger || "")
+      .trim()
+      .toLocaleUpperCase("tr-TR")
+      .replace(/İ/g, "I")
+      .replace(/Ğ/g, "G")
+      .replace(/Ü/g, "U")
+      .replace(/Ş/g, "S")
+      .replace(/Ö/g, "O")
+      .replace(/Ç/g, "C");
+  }
+
   if (Array.isArray(rows[0])) {
-    basliklar = rows[0].map(v => String(v || "").trim().toLocaleUpperCase("tr-TR"));
-    const gerekliBasliklar = ["KOD", "ACIKLAMA", "BARKOD"];
-    const baslikVar = gerekliBasliklar.some(h => basliklar.includes(h));
+    basliklar = rows[0].map(baslikNormalize);
+    const baslikVar = basliklar.some(h =>
+      ["KOD", "ACIKLAMA", "BARKOD", "LINK", "RESIM", "GORSEL", "IMAGE"].includes(h)
+    );
     if (baslikVar) veriSatirlari = rows.slice(1);
   }
 
-  const kolon = function(ad, varsayilan) {
-    const i = basliklar.indexOf(ad);
-    return i >= 0 ? i : varsayilan;
+  const kolon = function(adlar, varsayilan) {
+    for (const ad of adlar) {
+      const i = basliklar.indexOf(baslikNormalize(ad));
+      if (i >= 0) return i;
+    }
+    return varsayilan;
   };
-  const kodIndex = kolon("KOD", 0);
-  const aciklamaIndex = kolon("ACIKLAMA", 1);
-  const barkodIndex = kolon("BARKOD", 2);
+
+  const kodIndex = kolon(["KOD", "URUN KODU", "STOK KODU"], 0);
+  const aciklamaIndex = kolon(["ACIKLAMA", "URUN ADI", "URUN ACIKLAMASI"], 1);
+  const barkodIndex = kolon(["BARKOD", "BARCODE", "EAN", "EAN13"], 2);
+  const linkIndex = kolon(["LINK", "RESIM", "RESIM LINK", "GORSEL", "GORSEL LINK", "IMAGE", "IMAGEURL", "IMAGE URL"], -1);
+  const fiyatIndex = kolon(["FIYAT", "FİYAT", "PRICE"], -1);
+  const tarihIndex = kolon(["TARIH", "SATIS TARIHI", "DATE"], -1);
+
+  function degerAl(row, index, keys) {
+    if (Array.isArray(row)) return index >= 0 ? String(row[index] ?? "").trim() : "";
+    if (row && typeof row === "object") {
+      for (const key of keys) {
+        if (row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== "") {
+          return String(row[key]).trim();
+        }
+      }
+    }
+    return "";
+  }
 
   return veriSatirlari.map(function(row) {
-    if (Array.isArray(row)) {
-      return {
-        urunKodu: String(row[kodIndex] ?? "").trim(),
-        kod: String(row[aciklamaIndex] ?? "").trim(),
-        barkod: String(row[barkodIndex] ?? "").trim(),
-        fiyat: "",
-        tarih: "",
-        link: ""
-      };
-    }
-    if (row && typeof row === "object") {
-      return {
-        urunKodu: String(row.KOD ?? row.kod ?? row.urunKodu ?? "").trim(),
-        kod: String(row.ACIKLAMA ?? row.aciklama ?? row.kod ?? "").trim(),
-        barkod: String(row.BARKOD ?? row.barkod ?? "").trim(),
-        fiyat: "",
-        tarih: "",
-        link: ""
-      };
-    }
-    return null;
+    if (!Array.isArray(row) && (!row || typeof row !== "object")) return null;
+
+    return {
+      urunKodu: degerAl(row, kodIndex, ["KOD", "kod", "URUN KODU", "urunKodu"]),
+      kod: degerAl(row, aciklamaIndex, ["ACIKLAMA", "aciklama", "URUN ADI", "urunAdi", "kod"]),
+      barkod: degerAl(row, barkodIndex, ["BARKOD", "barkod", "BARCODE", "barcode"]),
+      fiyat: degerAl(row, fiyatIndex, ["FIYAT", "fiyat", "PRICE", "price"]),
+      tarih: degerAl(row, tarihIndex, ["TARIH", "tarih", "SATIS TARIHI", "date"]),
+      link: degerAl(row, linkIndex, ["LINK", "link", "RESIM", "resim", "GORSEL", "gorsel", "IMAGE", "image", "IMAGEURL", "imageUrl"])
+    };
   }).filter(u => u && (u.kod || u.urunKodu || u.barkod));
 }
 
@@ -1644,6 +1666,10 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
   img.alt = urun.kod || "Ürün";
   if (urun.link) {
     img.src = urun.link;
+    img.onerror = function() {
+      img.style.visibility = "hidden";
+      img.removeAttribute("src");
+    };
   } else {
     img.style.visibility = "hidden";
   }
@@ -1694,7 +1720,8 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
   date.className = "product-date";
   date.textContent = urun.tarih
     ? "🗓 Satış Tarihi: " + urun.tarih
-    : (urun.barkod ? "📦 Barkod: " + urun.barkod : "");
+    : "";
+  if (!urun.tarih) date.style.display = "none";
 
   const codeGroup = document.createElement("div");
   codeGroup.className = "product-code-group";
@@ -1766,6 +1793,10 @@ function showProductDetail(urun) {
   if (urun.link) {
     modalImage.src = urun.link;
     modalImage.style.display = "block";
+    modalImage.onerror = function() {
+      modalImage.removeAttribute("src");
+      modalImage.style.display = "none";
+    };
   } else {
     modalImage.removeAttribute("src");
     modalImage.style.display = "none";
@@ -2075,7 +2106,7 @@ document.addEventListener("DOMContentLoaded", async function() {
 
   progressGoster(
     "Telegram sunucusuna bağlanılıyor...",
-   
+    "Spot ürünler indiriliyor ve arama için hazırlanıyor..."
   );
 
   try {
