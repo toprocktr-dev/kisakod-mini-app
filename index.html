@@ -1396,9 +1396,15 @@ async function spotUrunleriniIndir() {
   const urunler = spotSatirlariniUrunlereCevir(data.products);
   if (!urunler.length) throw new Error("SPOT_ÜRÜNLER listesi boş veya beklenen biçimde değil.");
 
+  // Ürünler belleğe alındı; cihaz önbelleğine yazılamasa da arama çalışmaya devam etsin.
   spotUrunler = urunler;
-  await spotCacheKaydet({ savedAt: Date.now(), items: urunler });
-  console.log("SPOT_ÜRÜNLER telefona kaydedildi:", urunler.length);
+  try {
+    await spotCacheKaydet({ savedAt: Date.now(), items: urunler });
+    console.log("SPOT_ÜRÜNLER telefona kaydedildi:", urunler.length);
+  } catch (cacheError) {
+    console.warn("Spot ürünler indirildi ancak telefona kaydedilemedi:", cacheError);
+    status.textContent = "⚠️ Ürünler hazır; telefon önbelleğine kaydedilemedi.";
+  }
   return urunler;
 }
 
@@ -1416,7 +1422,7 @@ async function spotUrunleriniYukle(forceUpdate = false) {
 
   try {
     if (!cacheGecerli) {
-      progressGoster("Spot ürünler indiriliyor...", "Ürün listesi ilk kez telefona kaydediliyor.");
+      progressGoster("Spot ürünler indiriliyor...", "Lütfen bekleyin.");
     }
     await spotUrunleriniIndir();
     status.textContent = "✅ " + spotUrunler.length.toLocaleString("tr-TR") + " spot ürün güncellendi.";
@@ -2068,8 +2074,8 @@ document.addEventListener("DOMContentLoaded", async function() {
   telegramWebApp.expand();
 
   progressGoster(
-    "Telegram doğrulanıyor...",
-    "Sunucu üzerinden Telegram bağlantısı kontrol ediliyor."
+    "Telegram sunucusuna bağlanılıyor...",
+   
   );
 
   try {
@@ -2112,9 +2118,9 @@ window.kisakodTelegramDogrulandi = true;
     await spotUrunleriniYukle(false);
 
   } catch (err) {
-    console.error("Açılış doğrulama hatası:", err);
+    console.error("Açılış / spot ürün yükleme hatası:", err);
     status.textContent =
-      "❌ Sunucu bağlantısı kurulamadı.";
+      "❌ Sunucu bağlantısı kurulamadı: " + (err && err.message ? err.message : String(err));
 
   } finally {
     progressGizle();
