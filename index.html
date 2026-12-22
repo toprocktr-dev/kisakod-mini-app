@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.3.9";
+const KISAKOD_SURUM = "1.4.0";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -873,7 +873,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.3.9</span>
+    <span class="app-version">v.1.4.0</span>
   </div>
 
   <div class="search-row">
@@ -1263,14 +1263,15 @@ async function getTelegramInitData() {
 
 
 // =====================================
-// ÜRÜN ADLARI - YEREL ÖNBELLEK
+// SPOT ÜRÜNLER - TELEFONDA YEREL HAFIZA
 // =====================================
-
-const PRODUCT_NAMES_KEY = "kisakod_product_names_v1";
-
+const SPOT_PRODUCTS_KEY = "kisakod_spot_products_v1";
+const SPOT_PRODUCTS_UPDATED_KEY = "kisakod_spot_products_updated_v1";
+const SPOT_PRODUCTS_REFRESH_MS = 24 * 60 * 60 * 1000;
 let tumUrunAdlari = [];
+let tumSpotUrunler = [];
+let yerelAramaZamanlayici = null;
 
-// Türkçe karakter uyumlu arama
 function urunAdiNormalize(metin) {
   return String(metin || "")
     .toLocaleLowerCase("tr-TR")
@@ -1279,126 +1280,152 @@ function urunAdiNormalize(metin) {
     .replace(/ı/g, "i");
 }
 
-// Önbellekten ürün adlarını oku
-function urunAdlariOnbellektenOku() {
+function spotUrunleriniNormallestir(liste) {
+  if (!Array.isArray(liste)) return [];
+
+  return liste.map(function(u) {
+    if (Array.isArray(u)) {
+      return {
+        urunKodu: String(u[0] ?? ""),
+        kod: String(u[1] ?? ""),
+        fiyat: String(u[2] ?? ""),
+        tarih: String(u[3] ?? ""),
+        link: String(u[4] ?? ""),
+        barkod: String(u[5] ?? "")
+      };
+    }
+
+    if (!u || typeof u !== "object") return null;
+    return {
+      ...u,
+      urunKodu: String(u.urunKodu ?? u.urun_kodu ?? u.KOD ?? u.kodNo ?? u.code ?? ""),
+      kod: String(u.kod ?? u.aciklama ?? u.ACIKLAMA ?? u.urunAdi ?? u.urun_adi ?? u.name ?? u.ad ?? ""),
+      fiyat: String(u.fiyat ?? u.FIYAT ?? u.price ?? ""),
+      tarih: String(u.tarih ?? u.TARIH ?? u.satisTarihi ?? u.salesDate ?? ""),
+      link: String(u.link ?? u.LINK ?? u.resim ?? u.RESIM ?? u.image ?? u.imageUrl ?? ""),
+      barkod: String(u.barkod ?? u.BARKOD ?? u.barcode ?? "")
+    };
+  }).filter(u => u && (u.kod || u.urunKodu || u.barkod));
+}
+
+function spotUrunleriniHafizadanOku() {
   try {
-    const kayit = JSON.parse(
-      localStorage.getItem(PRODUCT_NAMES_KEY) || "[]"
-    );
-
-    tumUrunAdlari = Array.isArray(kayit)
-      ? kayit.filter(ad => typeof ad === "string")
-      : [];
-
+    const kayit = JSON.parse(localStorage.getItem(SPOT_PRODUCTS_KEY) || "[]");
+    tumSpotUrunler = spotUrunleriniNormallestir(kayit);
+    tumUrunAdlari = tumSpotUrunler.map(u => u.kod).filter(Boolean);
   } catch (e) {
+    tumSpotUrunler = [];
     tumUrunAdlari = [];
   }
 }
 
-// Ürün adlarını ayrı READ_PRODUCT_NAMES API adresinden yükle.
-// Ürün arama API_URL adresi aynen korunur.
-async function urunAdlariniYukle() {
-  try {
-    const url = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec?func=SPOT_ÜRÜNLER";
+async function spotUrunleriniGuncelle(initData) {
+  if (!initData) throw new Error("Telegram doğrulama bilgisi bulunamadı.");
 
-    const response = await fetch(url, {
-      cache: "no-store"
-    });
+  const platform = window.Telegram?.WebApp?.platform || "unknown";
+  const url = API_URL + "?func=" + encodeURIComponent("SPOT_ÜRÜNLER") +
+    "&initData=" + encodeURIComponent(initData) +
+    "&platform=" + encodeURIComponent(platform);
 
-    if (!response.ok) {
-      throw new Error("READ_PRODUCT_NAMES bağlantı hatası: " + response.status);
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("SPOT ürün bağlantı hatası: " + response.status);
+
+  const data = await response.json();
+  if (data && data.success === false) {
+    throw new Error(data.message || "SPOT ürünleri alınamadı.");
+  }
+  if (data && data.authorized === false) {
+    throw new Error(data.message || "Telegram doğrulaması başarısız.");
+  }
+
+  const kaynakListe = Array.isArray(data) ? data :
+    (Array.isArray(data.products) ? data.products :
+    (Array.isArray(data.urunler) ? data.urunler :
+    (Array.isArray(data.data) ? data.data : [])));
+  const urunler = spotUrunleriniNormallestir(kaynakListe);
+  if (!urunler.length) throw new Error("SPOT_ÜRÜNLER boş veya beklenmeyen formatta veri döndürdü.");
+
+  tumSpotUrunler = urunler;
+  tumUrunAdlari = urunler.map(u => u.kod).filter(Boolean);
+  localStorage.setItem(SPOT_PRODUCTS_KEY, JSON.stringify(urunler));
+  localStorage.setItem(SPOT_PRODUCTS_UPDATED_KEY, String(Date.now()));
+  console.log("SPOT ürün hafızası güncellendi:", urunler.length);
+}
+
+async function spotHafizasiniGerekirseYenile(initData) {
+  const sonGuncelleme = Number(localStorage.getItem(SPOT_PRODUCTS_UPDATED_KEY) || 0);
+  const guncellemeGerekli = !tumSpotUrunler.length ||
+    !sonGuncelleme || Date.now() - sonGuncelleme >= SPOT_PRODUCTS_REFRESH_MS;
+
+  if (guncellemeGerekli) {
+    try {
+      await spotUrunleriniGuncelle(initData);
+    } catch (e) {
+      console.warn("SPOT hafızası güncellenemedi; telefondaki kayıt kullanılacak:", e);
+      if (!tumSpotUrunler.length) throw e;
     }
-
-    const data = await response.json();
-
-    // READ_PRODUCT_NAMES doğrudan ürün adlarından oluşan dizi döndürür.
-    if (!Array.isArray(data)) {
-      throw new Error("READ_PRODUCT_NAMES beklenen dizi verisini döndürmedi.");
-    }
-
-    const adlar = [...new Set(
-      data
-        .filter(ad => typeof ad === "string")
-        .map(ad => ad.trim())
-        .filter(ad => ad.length > 0)
-    )];
-
-    if (!adlar.length) {
-      throw new Error("READ_PRODUCT_NAMES boş ürün listesi döndürdü.");
-    }
-
-    tumUrunAdlari = adlar;
-    localStorage.setItem(PRODUCT_NAMES_KEY, JSON.stringify(adlar));
-    console.log("Ürün öneri listesi READ_PRODUCT_NAMES üzerinden güncellendi:", adlar.length);
-
-  } catch (e) {
-    console.warn("Ürün adları yüklenemedi; kayıtlı önbellek kullanılacak:", e);
   }
 }
 
-// Ürün önerilerini göster
+// Yerel ürün araması ve önerileri
 function urunOnerileriniGoster() {
-
   if (!productSuggestions || !searchInput) return;
-
-  const aranan = urunAdiNormalize(
-    searchInput.value.trim()
-  );
-
+  const aranan = urunAdiNormalize(searchInput.value.trim());
   productSuggestions.innerHTML = "";
 
-  if (aranan.length < 3 || tumUrunAdlari.length === 0) {
+  if (aranan.length < 3 || !tumSpotUrunler.length) {
     productSuggestions.style.display = "none";
     return;
   }
 
-  const bulunanlar = tumUrunAdlari
-    .filter(ad =>
-      urunAdiNormalize(ad).includes(aranan)
-    )
-    .slice(0, 10);
+  const bulunanlar = tumSpotUrunler.filter(u =>
+    urunAdiNormalize(u.kod).includes(aranan) ||
+    String(u.urunKodu || "").includes(aranan) ||
+    String(u.barkod || "").includes(aranan)
+  ).slice(0, 10);
 
-  if (bulunanlar.length === 0) {
+  if (!bulunanlar.length) {
     productSuggestions.style.display = "none";
     return;
   }
 
-  bulunanlar.forEach(function(ad) {
-
+  bulunanlar.forEach(function(urun) {
     const item = document.createElement("div");
-
     item.className = "product-suggestion-item";
-    item.textContent = ad;
-
+    item.textContent = urun.kod || urun.urunKodu;
     item.addEventListener("click", function() {
-
-      searchInput.value = ad;
-
+      searchInput.value = urun.kod || urun.urunKodu;
       productSuggestions.style.display = "none";
-
       const recent = document.getElementById("recentSearches");
       if (recent) recent.style.display = "none";
-
       searchProducts(true);
     });
-
     productSuggestions.appendChild(item);
   });
-
   productSuggestions.style.display = "block";
 }
 
-// Sayfa açılırken önce önbelleği oku
-urunAdlariOnbellektenOku();
+// Sayfa açılır açılmaz telefondaki kayıtlı JSON'u kullan
+spotUrunleriniHafizadanOku();
 
-// Yazarken önerileri göster
+// Yazma bittikten 1.500 ms sonra yerel aramayı çalıştır
 searchInput.addEventListener("input", function() {
-
   const recent = document.getElementById("recentSearches");
-
   if (recent) recent.style.display = "none";
+  if (yerelAramaZamanlayici) clearTimeout(yerelAramaZamanlayici);
 
-  urunOnerileriniGoster();
+  const uzunluk = searchInput.value.trim().length;
+  if (uzunluk < 3) {
+    productSuggestions.style.display = "none";
+    results.innerHTML = "";
+    status.textContent = "🔎 Arama yapmak için en az 3 karakter yazın.";
+    return;
+  }
+
+  yerelAramaZamanlayici = setTimeout(function() {
+    urunOnerileriniGoster();
+    searchProducts(true);
+  }, 1500);
 });
 
 // Dışarı tıklanınca önerileri kapat
@@ -1476,93 +1503,33 @@ function sonAramayiSec(index) {
 }
 async function searchProducts(force = false) {
   const query = String(searchInput.value || "").trim();
+  const aranan = urunAdiNormalize(query);
 
-  if (!query) {
+  if (aranan.length < 3) {
     results.innerHTML = "";
-    status.textContent = "";
+    status.textContent = "🔎 Arama yapmak için en az 3 karakter yazın.";
     return;
   }
 
-  // En az 3 karakter kontrolü
-if (query.length < 3) {
-  results.innerHTML = "";
-  status.textContent =
-    "🔎 Arama yapmak için en az 3 harf yazın.";
-  return;
-}
-
-  if (!force && query === sonArama) {
+  if (!tumSpotUrunler.length) {
+    results.innerHTML = '<div class="empty">Ürün hafızası henüz yüklenmedi. Lütfen bağlantınızı kontrol edip sayfayı yenileyin.</div>';
+    status.textContent = "Yerel ürün listesi bulunamadı.";
     return;
   }
 
   sonArama = query;
   sonAramayiKaydet(query);
+  const recent = document.getElementById("recentSearches");
+  if (recent) recent.style.display = "none";
+  if (productSuggestions) productSuggestions.style.display = "none";
 
-  document.getElementById("recentSearches").style.display = "none";
-  searchButton.disabled = true;
+  const bulunanlar = tumSpotUrunler.filter(function(urun) {
+    return urunAdiNormalize(urun.kod).includes(aranan) ||
+      String(urun.urunKodu || "").includes(query) ||
+      String(urun.barkod || "").includes(query);
+  }).slice(0, 70);
 
-  progressGoster(
-    "Ürünler aranıyor...",
-    "Aradığınız ürünler getiriliyor."
-  );
-
-  status.textContent = "";
-
-  try {
-    const initData = await getTelegramInitData();
-    const platform =
-  window.Telegram?.WebApp?.platform || "unknown";
-
-    if (!initData) {
-      status.textContent =
-        "❌ Telegram doğrulaması alınamadı.";
-      results.innerHTML = "";
-      return;
-    }
-
-    const url =
-  API_URL +
-  "?func=URUN_ARA" +
-  "&initData=" + encodeURIComponent(initData) +
-  "&query=" + encodeURIComponent(query) +
-  "&platform=" + encodeURIComponent(platform);
-
-    const response = await fetch(url, {
-      cache: "no-store"
-    });
-
-    const data = await response.json();
-
-    if (!data || data.success !== true) {
-      status.textContent = data && data.message
-        ? "❌ " + data.message
-        : "❌ Arama yapılamadı.";
-      results.innerHTML = "";
-      return;
-    }
-
-    if (data.authorized !== true) {
-      status.textContent = data.message
-        ? "❌ " + data.message
-        : "❌ Telegram doğrulaması başarısız.";
-      results.innerHTML = "";
-      return;
-    }
-
-    renderResults(
-      Array.isArray(data.products) ? data.products : []
-    );
-
-  } catch (err) {
-    console.error("Ürün arama hatası:", err);
-    results.innerHTML =
-      '<div class="empty">❌ Bağlantı hatası oluştu.</div>';
-    status.textContent = "Bağlantı hatası.";
-
-  } finally {
-    progressGizle();
-    searchButton.disabled = false;
-  }
+  renderResults(bulunanlar);
 }
 
 /*************************************************
@@ -1738,7 +1705,8 @@ function sonrakiUrunleriGoster(adet) {
 
   const bitis = Math.min(
     gosterilenUrunSayisi + adet,
-    tumUrunler.length
+    tumUrunler.length,
+    70
   );
 
   for (let i = baslangic; i < bitis; i++) {
@@ -1848,9 +1816,7 @@ if (window.visualViewport) {
     } else if (keyboardWasOpen) {
       keyboardWasOpen = false;
 
-      if (searchInput.value.trim()) {
-        searchProducts(true);
-      }
+      // Arama, input olayındaki 1.500 ms bekleme tamamlanınca çalışır.
     }
   });
 }
@@ -2118,7 +2084,7 @@ const url =
     status.textContent = "Ürün aramaya hazır.";
 window.kisakodTelegramInitData = initData;
 window.kisakodTelegramDogrulandi = true;
-    await urunAdlariniYukle();
+    await spotHafizasiniGerekirseYenile(initData);
 
   } catch (err) {
     console.error("Açılış doğrulama hatası:", err);
