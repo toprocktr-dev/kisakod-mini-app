@@ -666,6 +666,38 @@ body {
   height: 2px;
   background: red;
 }
+
+/* Arama bekleme bildirimi */
+.search-notice{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:30;
+  display:none;
+  align-items:center;
+  gap:12px;
+  background:rgba(32,38,50,.94);
+  color:#fff;
+  padding:16px 22px;
+  border-radius:14px;
+  box-shadow:0 8px 30px rgba(0,0,0,.22);
+  font-size:14px;
+  white-space:nowrap;
+}
+
+.search-notice.show{
+  display:flex;
+}
+
+.search-notice .spinner{
+  width:21px;
+  height:21px;
+  margin:0;
+  border-color:rgba(255,255,255,.25);
+  border-top-color:#fff;
+  flex-shrink:0;
+}
 </style>
 
 <style>
@@ -956,6 +988,11 @@ body.afis-mode .afis-view {
 
 <div id="results" class="results"></div>
 
+<div id="searchNotice" class="search-notice">
+  <div class="spinner"></div>
+  <span>Ürünler aranıyor...</span>
+</div>
+
 <!-- ÖZEL YÜKLENME EKRANI -->
 <div id="loadingScreen" class="loading-screen">
   <div class="loading-box">
@@ -1197,6 +1234,8 @@ function favoriPenceresiniKapat() {
 
 const results =
   document.getElementById("results");
+
+const searchNotice = document.getElementById("searchNotice");
 
 const status =
   document.getElementById("status");
@@ -1471,7 +1510,8 @@ function urunOnerileriniGoster() {
   if (productSuggestions) productSuggestions.style.display = "none";
 }
 
-// Yazma durduktan 1,5 saniye sonra cihazdaki JSON üzerinde ara.
+// Afiş arama ekranındaki notifier ile aynı davranış:
+// Yazarken notifier görünür, 1,5 saniye sonra yerel arama yapılır.
 searchInput.addEventListener("input", function() {
   const recent = document.getElementById("recentSearches");
   if (recent) recent.style.display = "none";
@@ -1481,6 +1521,7 @@ searchInput.addEventListener("input", function() {
   const query = searchInput.value.trim();
 
   if (query.length < 3) {
+    searchNotice.classList.remove("show");
     results.innerHTML = "";
     status.textContent = query.length
       ? "🔎 Arama yapmak için en az 3 karakter yazın."
@@ -1488,9 +1529,14 @@ searchInput.addEventListener("input", function() {
     return;
   }
 
-  status.textContent = "🔎 Spot ürünler aranıyor...";
+  searchNotice.classList.add("show");
+  status.textContent = "";
   spotSearchTimer = setTimeout(function() {
-    searchProducts(true);
+    try {
+      searchProducts(true);
+    } finally {
+      searchNotice.classList.remove("show");
+    }
   }, SPOT_SEARCH_DELAY);
 });
 
@@ -1666,10 +1712,6 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
   img.alt = urun.kod || "Ürün";
   if (urun.link) {
     img.src = urun.link;
-    img.onerror = function() {
-      img.style.visibility = "hidden";
-      img.removeAttribute("src");
-    };
   } else {
     img.style.visibility = "hidden";
   }
@@ -1703,9 +1745,8 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
   price.className = "product-price";
   const fiyatMetni = String(urun.fiyat || "").trim();
   price.textContent = fiyatMetni
-    ? (/[₺]|\bTL\b/i.test(fiyatMetni) ? fiyatMetni : fiyatMetni + " ₺")
+    ? (/[₺]|TL/i.test(fiyatMetni) ? fiyatMetni : fiyatMetni + " ₺")
     : "";
-  if (!fiyatMetni) price.style.display = "none";
 
   info.appendChild(heading);
   info.appendChild(price);
@@ -1718,10 +1759,7 @@ function urunKartiOlustur(urun, favoriPenceresinde) {
 
   const date = document.createElement("div");
   date.className = "product-date";
-  date.textContent = urun.tarih
-    ? "🗓 Satış Tarihi: " + urun.tarih
-    : "";
-  if (!urun.tarih) date.style.display = "none";
+  date.textContent = "🗓 Satış Tarihi: " + (urun.tarih || "");
 
   const codeGroup = document.createElement("div");
   codeGroup.className = "product-code-group";
