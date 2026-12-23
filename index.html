@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.4.3";
+const KISAKOD_SURUM = "1.4.4";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -890,7 +890,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.4.3</span>
+    <span class="app-version">v.1.4.4</span>
   </div>
 
   <div class="search-row">
@@ -1476,7 +1476,19 @@ async function spotUrunleriniGuncelle(initData) {
 
       const data = await response.json();
       if (data && !Array.isArray(data) && data.success === false) {
+        if (data.authorized === false) {
+          miniAppYetkisizKilitle(
+            data.message || "⛔ KısaKod PLUS üyeliğiniz aktif değil."
+          );
+        }
         throw new Error(data.message || "SPOT_ÜRÜNLER verisi alınamadı.");
+      }
+
+      if (data && !Array.isArray(data) && data.authorized === false) {
+        miniAppYetkisizKilitle(
+          data.message || "⛔ KısaKod PLUS üyeliğiniz aktif değil."
+        );
+        throw new Error(data.message || "SPOT_ÜRÜNLER erişimi reddedildi.");
       }
 
       const yeniUrunler = spotJsonUrunleriniAyikla(data);
@@ -1494,7 +1506,9 @@ async function spotUrunleriniGuncelle(initData) {
     } catch (e) {
       const mesaj = e && e.name === "AbortError" ? "SPOT ürün listesi bağlantısı zaman aşımına uğradı." : (e.message || "SPOT ürün listesi alınamadı.");
       console.warn("SPOT ürünleri güncellenemedi:", e);
-      if (spotVerisiHazir) {
+      if (window.kisakodTelegramDogrulandi !== true) {
+        // Yetki reddedildiyse miniAppYetkisizKilitle mesajı korunur.
+      } else if (spotVerisiHazir) {
         if (status && !searchInput.value.trim()) status.textContent = "Ürün aramaya hazır.";
       } else {
         if (status) status.textContent = "❌ Ürün listesi alınamadı: " + mesaj;
@@ -1629,6 +1643,15 @@ async function miniAppAramaLogla(query, sonucSayisi) {
 
 function searchProducts(force = false, logSearch = false) {
   aramaBildiriminiGizle();
+
+  // Cihazdaki IndexedDB verisi tek başına arama yetkisi vermez.
+  // Sunucu üyeliği onaylamadan yerel arama kesinlikle çalışmaz.
+  if (window.kisakodTelegramDogrulandi !== true) {
+    results.innerHTML = "";
+    status.textContent = "⛔ Üyeliğiniz doğrulanmadan ürün arayamazsınız.";
+    return;
+  }
+
   const query = String(searchInput.value || "").trim();
 
   if (!query) {
@@ -1996,7 +2019,7 @@ function scannerKoduIslendi(kod, qrMi = false) {
 
   searchInput.value = aranacakKod;
   productSuggestions.style.display = "none";
-  searchProducts(true, true);
+  searchInput.focus();
 
   // KısaKod PLUS'ta arama butonla başlatılır; burada yalnızca kod doldurulur.
 }
@@ -2415,10 +2438,31 @@ if (telegramWebApp) {
 // Afiş sayfası için Telegram doğrulama bilgileri
 window.kisakodTelegramInitData = "";
 window.kisakodTelegramDogrulandi = false;
+
+// Yetki yoksa cihaz belleğindeki listeyi uygulama içi aramaya kapat.
+// IndexedDB kaydını silmiyoruz; üyelik yenilenince tekrar kullanılabilir.
+function miniAppYetkisizKilitle(mesaj) {
+  window.kisakodTelegramDogrulandi = false;
+  window.kisakodTelegramInitData = "";
+  tumUrunler = [];
+  spotVerisiHazir = false;
+  aramaSonuclari = [];
+  gosterilenUrunSayisi = 0;
+  sonArama = "";
+  results.innerHTML = "";
+  productSuggestions.innerHTML = "";
+  productSuggestions.style.display = "none";
+  searchInput.value = "";
+  document.getElementById("productModal").style.display = "none";
+  favoritesModal.style.display = "none";
+  status.textContent = mesaj || "⛔ KısaKod PLUS üyeliğiniz aktif değil.";
+}
+
 document.addEventListener("DOMContentLoaded", async function() {
   if (!telegramWebApp) {
-    status.textContent =
-      "❌ Bu uygulama Telegram içinden açılmalıdır.";
+    miniAppYetkisizKilitle(
+      "❌ Bu uygulama Telegram içinden açılmalıdır."
+    );
     return;
   }
 
@@ -2437,8 +2481,9 @@ document.addEventListener("DOMContentLoaded", async function() {
     const initData = await getTelegramInitData();
 
     if (!initData) {
-      status.textContent =
-        "❌ Telegram doğrulaması alınamadı.";
+      miniAppYetkisizKilitle(
+        "❌ Telegram doğrulaması alınamadı."
+      );
       return;
     }
 
@@ -2460,10 +2505,11 @@ const url =
       data.success !== true ||
       data.authorized !== true
     ) {
-      status.textContent =
+      miniAppYetkisizKilitle(
         data && data.message
           ? "❌ " + data.message
-          : "❌ Telegram doğrulaması başarısız.";
+          : "❌ Telegram doğrulaması başarısız."
+      );
       return;
     }
 
@@ -2482,8 +2528,9 @@ const url =
 
   } catch (err) {
     console.error("Açılış doğrulama hatası:", err);
-    status.textContent =
-      "❌ Sunucu bağlantısı kurulamadı.";
+    miniAppYetkisizKilitle(
+      "❌ Sunucu bağlantısı kurulamadı. Üyelik doğrulanamadığı için arama kapatıldı."
+    );
 
   } finally {
     progressGizle();
