@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script>
-const KISAKOD_SURUM = "1.4.2";
+const KISAKOD_SURUM = "1.4.3";
 console.log("KısaKod sürüm:", KISAKOD_SURUM);
 </script>
 <meta charset="UTF-8">
@@ -889,7 +889,7 @@ body.afis-mode .afis-view {
 </button>
   <div class="title">
     🔎 KısaKod PLUS
-    <span class="app-version">v.1.4.2</span>
+    <span class="app-version">v.1.4.3</span>
   </div>
 
   <div class="search-row">
@@ -1536,7 +1536,6 @@ function urunOnerileriniGoster() {
       productSuggestions.style.display = "none";
       const recent = document.getElementById("recentSearches");
       if (recent) recent.style.display = "none";
-      searchProducts(true);
     });
     productSuggestions.appendChild(item);
   });
@@ -1546,46 +1545,18 @@ function urunOnerileriniGoster() {
 // Sayfa açılır açılmaz cihazdaki SPOT listesini yükle.
 const spotOnbellekYukleme = spotOnbellektenOku();
 
-let otomatikAramaZamanlayici = null;
-function aramaBildiriminiGoster() {
-  if (!searchNotice) return;
-  searchNotice.classList.add("show");
-  searchNotice.setAttribute("aria-hidden", "false");
-}
 function aramaBildiriminiGizle() {
   if (!searchNotice) return;
   searchNotice.classList.remove("show");
   searchNotice.setAttribute("aria-hidden", "true");
 }
-function otomatikAramaZamanlayicisiniIptalEt() {
-  clearTimeout(otomatikAramaZamanlayici);
-  otomatikAramaZamanlayici = null;
-  aramaBildiriminiGizle();
-}
 
+// Yazarken yalnızca öneriler güncellenir; arama otomatik başlamaz.
 searchInput.addEventListener("input", function() {
   const recent = document.getElementById("recentSearches");
   if (recent) recent.style.display = "none";
   urunOnerileriniGoster();
-
-  clearTimeout(otomatikAramaZamanlayici);
   aramaBildiriminiGizle();
-  const sorgu = searchInput.value.trim();
-  if (sorgu.length < 3) {
-    if (!sorgu) {
-      results.innerHTML = "";
-      status.textContent = spotVerisiHazir ? "Ürün aramaya hazır." : "Ürün listesi hazırlanıyor...";
-    }
-    return;
-  }
-
-  // afis-arama.html ile aynı: kullanıcı yazmayı bıraktığında 1.5 sn bekle.
-  aramaBildiriminiGoster();
-  otomatikAramaZamanlayicisi = setTimeout(function() {
-    otomatikAramaZamanlayicisi = null;
-    searchProducts(true);
-    aramaBildiriminiGizle();
-  }, 1500);
 });
 
 document.addEventListener("click", function(e) {
@@ -1642,10 +1613,26 @@ function sonAramayiSec(index) {
   searchInput.value = liste[index];
 
   document.getElementById("recentSearches").style.display = "none";
-
-  searchProducts(true);
+  productSuggestions.style.display = "none";
 }
+// Telegram Mini App ve cihaz bilgisinden gerçek platformu belirle.
+function getCihazPlatformu() {
+  const tgPlatform = String(
+    telegramWebApp && telegramWebApp.platform ? telegramWebApp.platform : ""
+  ).toLowerCase();
+  const userAgent = String(navigator.userAgent || "").toLowerCase();
+
+  if (tgPlatform === "android" || /android/.test(userAgent)) return "ANDROID";
+  if (tgPlatform === "ios" || /iphone|ipad|ipod/.test(userAgent)) return "IOS";
+  if (tgPlatform === "tdesktop" || tgPlatform === "macos" || tgPlatform === "weba" || tgPlatform === "webk") {
+    return "DESKTOP";
+  }
+  if (tgPlatform && tgPlatform !== "unknown") return tgPlatform.toUpperCase();
+  return "UNKNOWN";
+}
+
 // Yerel arama sonuçlarını BOT_LOG sayfasına yazdırır.
+// Bu fonksiyon yalnızca Ara butonuna basıldığında çağrılır.
 // Sunucu tarafında MINI_APP_LOG yönlendirmesi bulunmalıdır.
 async function miniAppAramaLogla(query, sonucSayisi) {
   try {
@@ -1656,7 +1643,8 @@ async function miniAppAramaLogla(query, sonucSayisi) {
       func: "MINI_APP_LOG",
       initData: initData,
       query: String(query || ""),
-      sonucSayisi: String(Number(sonucSayisi || 0))
+      sonucSayisi: String(Number(sonucSayisi || 0)),
+      platform: getCihazPlatformu()
     });
     const response = await fetch(API_URL + "?" + params.toString(), {
       method: "GET",
@@ -1671,7 +1659,7 @@ async function miniAppAramaLogla(query, sonucSayisi) {
   }
 }
 
-function searchProducts(force = false) {
+function searchProducts(force = false, logSearch = false) {
   aramaBildiriminiGizle();
   const query = String(searchInput.value || "").trim();
 
@@ -1708,8 +1696,10 @@ function searchProducts(force = false) {
 
   renderResults(bulunanUrunler);
 
-  // Arama yerelde yapılır; log ayrı, hafif bir API isteğiyle kaydedilir.
-  miniAppAramaLogla(query, bulunanUrunler.length);
+  // BOT_LOG kaydı yalnızca Ara butonundan başlatılan aramada oluşturulur.
+  if (logSearch) {
+    miniAppAramaLogla(query, bulunanUrunler.length);
+  }
 }
 
 /*************************************************
@@ -1959,8 +1949,7 @@ document
  *************************************************/
 
 searchButton.addEventListener("click", function() {
-  otomatikAramaZamanlayicisiniIptalEt();
-  searchProducts(true);
+  searchProducts(true, true);
 });
 
 /*************************************************
@@ -1970,37 +1959,8 @@ searchButton.addEventListener("click", function() {
 searchInput.addEventListener("keydown", function(e) {
   if (e.key === "Enter") {
     e.preventDefault();
-    otomatikAramaZamanlayicisiniIptalEt();
-    searchProducts(true);
   }
 });
-
-/*************************************************
- * KLAVYE KAPANINCA ARA
- *************************************************/
-
-let keyboardWasOpen = false;
-
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", function() {
-    const height = window.visualViewport.height;
-    const windowHeight = window.innerHeight;
-
-    const keyboardOpen =
-      windowHeight - height > 150;
-
-    if (keyboardOpen) {
-      keyboardWasOpen = true;
-
-    } else if (keyboardWasOpen) {
-      keyboardWasOpen = false;
-
-      if (searchInput.value.trim()) {
-        searchProducts(true);
-      }
-    }
-  });
-}
 
 /*************************************************
  * FAVORİ BUTONLARI
@@ -2060,7 +2020,8 @@ function scannerDetectedHandler(result) {
   stopScanner();
 
   searchInput.value = barkod;
-  searchProducts(true);
+  productSuggestions.style.display = "none";
+  searchInput.focus();
 }
 
 async function startScanner() {
