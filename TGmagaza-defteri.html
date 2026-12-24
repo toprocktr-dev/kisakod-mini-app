@@ -1486,6 +1486,25 @@ tabloOlustur();
   const message = document.getElementById("tg-auth-message");
   const retryButton = document.getElementById("tg-auth-retry");
 
+  // Mini Env ile aynı Telegram WebApp erişim yöntemi.
+  function getTelegramWebApp() {
+    return window.Telegram && window.Telegram.WebApp
+      ? window.Telegram.WebApp
+      : null;
+  }
+
+  // Mobil Telegram WebView'de initData gecikmeli gelebilir.
+  // Mini Env'deki gibi 250 ms aralıklarla en fazla 20 kez bekle.
+  async function getTelegramInitData() {
+    for (let i = 0; i < 20; i++) {
+      const tg = getTelegramWebApp();
+      const initData = tg ? (tg.initData || "") : "";
+      if (initData) return { tg, initData };
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    return { tg: getTelegramWebApp(), initData: "" };
+  }
+
   function hataGoster(metin) {
     message.textContent = metin || "Telegram kullanıcı doğrulaması başarısız.";
     retryButton.style.display = "inline-block";
@@ -1496,26 +1515,30 @@ tabloOlustur();
     message.textContent = "Telegram kullanıcı doğrulaması yapılıyor...";
 
     try {
-      const tg = window.Telegram && window.Telegram.WebApp
-        ? window.Telegram.WebApp
-        : null;
+      let tg = getTelegramWebApp();
 
       if (!tg) {
         hataGoster("Bu sayfa Telegram içinden açılmalıdır. Lütfen KısaKod PLUS botundaki Mağaza Defteri butonunu kullanın.");
         return;
       }
 
-      tg.ready();
-      tg.expand();
+      if (typeof tg.ready === "function") tg.ready();
+      if (typeof tg.expand === "function") tg.expand();
 
-      // Kimlik bilgisi olarak yalnızca imzalı initData kullanılır.
-      const initData = String(tg.initData || "");
+      // Mini Env ile aynı şekilde Telegram initData bilgisinin gelmesini bekle.
+      const auth = await getTelegramInitData();
+      tg = auth.tg;
+      const initData = auth.initData;
 
-      if (!initData) {
-        hataGoster("Telegram oturum bilgisi alınamadı. Sayfayı Telegram botundaki butondan yeniden açın.");
+      if (!tg || !initData) {
+        hataGoster("Telegram doğrulaması alınamadı. Mağaza Defteri'ni KısaKod PLUS botundaki BİLANÇO butonundan yeniden açın.");
         return;
       }
 
+      if (typeof tg.ready === "function") tg.ready();
+      if (typeof tg.expand === "function") tg.expand();
+
+      // Mini Env ile aynı API doğrulaması: imzalı initData sunucuda kontrol edilir.
       const url = MAGAZA_AUTH_API_URL
         + "?func=URUN_ARA"
         + "&initData=" + encodeURIComponent(initData);
@@ -1525,20 +1548,20 @@ tabloOlustur();
         cache: "no-store"
       });
 
-      if (!response.ok) {
-        throw new Error("Sunucu HTTP " + response.status + " yanıtı verdi.");
-      }
-
       const sonuc = await response.json();
 
-      if (!sonuc || sonuc.success !== true || sonuc.authorized !== true) {
+      if (!response.ok || !sonuc || sonuc.success !== true || sonuc.authorized !== true) {
         hataGoster(
-          sonuc && (sonuc.message || sonuc.error)
-            ? String(sonuc.message || sonuc.error)
-            : "Telegram kullanıcı doğrulaması başarısız. Kullanıcı yetkinizi kontrol edin."
+          sonuc && sonuc.message
+            ? "❌ " + String(sonuc.message)
+            : "❌ Telegram doğrulaması başarısız. Kullanıcı yetkinizi kontrol edin."
         );
         return;
       }
+
+      // Mini Env ile aynı başarılı oturum işaretleri.
+      window.kisakodTelegramInitData = initData;
+      window.kisakodTelegramDogrulandi = true;
 
       // Yalnızca sunucunun olumlu yanıtından sonra uygulamayı görünür yap.
       document.body.classList.add("tg-auth-ok");
