@@ -644,6 +644,20 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
  background:#16834b;color:#fff;font-weight:700;font-size:14px
 }
 
+
+/* Yalnızca tablo görseli önizleme penceresi */
+#magaza-gorsel-modal{display:none;position:fixed;inset:0;z-index:5000;background:#101820eF;align-items:center;justify-content:center;padding:12px}
+#magaza-gorsel-modal .magaza-gorsel-kart{display:flex;flex-direction:column;width:min(100%,900px);height:min(94dvh,1100px);background:#fff;border-radius:12px;overflow:hidden;color:#17232d}
+#magaza-gorsel-modal .magaza-gorsel-baslik{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#172b3a;color:#fff}
+#magaza-gorsel-modal .magaza-gorsel-baslik button{border:0;background:transparent;color:#fff;font-size:22px;padding:4px 8px}
+#magaza-gorsel-modal .magaza-gorsel-onizleme{flex:1;min-height:0;overflow:auto;background:#e9edf0;text-align:center;padding:8px}
+#magaza-gorsel-modal .magaza-gorsel-onizleme img{display:block;width:100%;height:auto;margin:0 auto;object-fit:contain}
+#magaza-gorsel-modal .magaza-gorsel-onizleme img.buyuk{width:auto;max-width:none;max-height:none}
+#magaza-gorsel-modal .magaza-gorsel-islemler{display:flex;gap:10px;padding:12px}
+#magaza-gorsel-modal .magaza-gorsel-islemler button{flex:1;min-height:46px;border:0;border-radius:7px;background:#16834b;color:#fff;font-weight:800;font-size:13px}
+#magaza-gorsel-modal .magaza-gorsel-islemler button+button{background:#263746}
+#magaza-gorsel-modal .magaza-gorsel-bilgi{text-align:center;font-size:11px;color:#66727c;padding:0 10px 10px}
+
 </style>
 <script>
 /* KODULAR TINYDB KOPRUSU: sayfa acilmadan once WebViewString'e verilen kaydi geri yukler. */
@@ -1018,79 +1032,133 @@ function parseTR(v){if(v===null||v===undefined||String(v).trim()==='')return nul
 function formatTR(n,d=2){return n===null||!Number.isFinite(n)?'':n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function safeInput(v){return v===null||v===undefined?'':String(v)}
 function restrictComma(el){el.addEventListener('input',()=>{let v=el.value.replace(/\./g,',').replace(/[^\d,-]/g,'');let minus=v.startsWith('-')?'-':'';v=v.replace(/-/g,'');let parts=v.split(',');el.value=minus+parts.shift()+(parts.length?','+parts.join('').slice(0,6):'');});}
-async function magazaBolumunuPdfYap(hedef, dosyaAdi, baslik) {
-  const kaynak = document.querySelector(hedef);
-  if (!kaynak) {
-    alert("Yazdırılacak tablo bulunamadı.");
-    return;
-  }
+/* TABLOLARI TELEFONDA GÖRÜNTÜLEME VE PNG OLARAK İNDİRME */
+let magazaGorselUrl = null;
+
+function magazaGorselPenceresiAc(canvas, dosyaAdi, baslik) {
+  if (magazaGorselUrl) URL.revokeObjectURL(magazaGorselUrl);
+  canvas.toBlob(function(blob) {
+    if (!blob) {
+      alert("Görsel dosyası oluşturulamadı. Lütfen tekrar deneyin.");
+      return;
+    }
+    magazaGorselUrl = URL.createObjectURL(blob);
+    let modal = document.getElementById("magaza-gorsel-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "magaza-gorsel-modal";
+      modal.innerHTML = `
+        <div class="magaza-gorsel-kart">
+          <div class="magaza-gorsel-baslik">
+            <strong id="magaza-gorsel-baslik"></strong>
+            <button type="button" id="magaza-gorsel-kapat" aria-label="Kapat">✕</button>
+          </div>
+          <div class="magaza-gorsel-onizleme"><img id="magaza-gorsel-img" alt="Tablo görseli"></div>
+          <div class="magaza-gorsel-islemler">
+            <button type="button" id="magaza-gorsel-indir">⬇ RESMİ İNDİR</button>
+            <button type="button" id="magaza-gorsel-paylas">↗ PAYLAŞ</button>
+          </div>
+          <div class="magaza-gorsel-bilgi">Görseli büyütmek için üzerine dokunabilirsiniz.</div>
+        </div>`;
+      document.body.appendChild(modal);
+      document.getElementById("magaza-gorsel-kapat").addEventListener("click", function(){ modal.style.display="none"; });
+      modal.addEventListener("click", function(e){ if(e.target===modal) modal.style.display="none"; });
+      document.getElementById("magaza-gorsel-indir").addEventListener("click", function(){
+        if (!magazaGorselUrl) return;
+        const a=document.createElement("a");
+        a.href=magazaGorselUrl;
+        a.download=modal.dataset.filename || "Magaza_Defteri.png";
+        document.body.appendChild(a); a.click(); a.remove();
+      });
+      document.getElementById("magaza-gorsel-paylas").addEventListener("click", async function(){
+        if (!magazaGorselUrl) return;
+        try {
+          const response=await fetch(magazaGorselUrl);
+          const blob=await response.blob();
+          const file=new File([blob], modal.dataset.filename || "Magaza_Defteri.png", {type:"image/png"});
+          if (navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))) {
+            await navigator.share({files:[file], title:document.getElementById("magaza-gorsel-baslik").textContent});
+          } else {
+            alert("Bu cihazda doğrudan paylaşım desteklenmiyor. RESMİ İNDİR seçeneğini kullanabilirsiniz.");
+          }
+        } catch(err) {
+          if (!err || err.name !== "AbortError") alert("Paylaşım açılamadı. Resmi indirmeyi deneyebilirsiniz.");
+        }
+      });
+      document.getElementById("magaza-gorsel-img").addEventListener("click", function(){
+        this.classList.toggle("buyuk");
+      });
+    }
+    modal.dataset.filename=dosyaAdi;
+    document.getElementById("magaza-gorsel-baslik").textContent=baslik;
+    document.getElementById("magaza-gorsel-img").src=magazaGorselUrl;
+    document.getElementById("magaza-gorsel-img").classList.remove("buyuk");
+    modal.style.display="flex";
+  }, "image/png");
+}
+
+async function magazaBolumunuGorseleCevir(hedef, dosyaAdi, baslik) {
+  const kaynak=document.querySelector(hedef);
+  if (!kaynak) { alert("Görsele dönüştürülecek tablo bulunamadı."); return; }
   if (typeof html2pdf !== "function") {
-    alert("PDF hazırlama aracı yüklenemedi. İnternet bağlantınızı kontrol edin.");
+    alert("Görsel hazırlama aracı yüklenemedi. İnternet bağlantınızı kontrol edin.");
     return;
   }
   try {
-    const secenekler = {
-      margin: [8, 7, 8, 7],
-      filename: dosyaAdi,
-      image: { type: "jpeg", quality: 0.98 },
-      html2canvas: {
-        scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0,
-        onclone: function (klon) {
-          const alan = klon.querySelector(hedef);
-          if (!alan) return;
-          alan.style.display = "block";
-          alan.style.width = "100%";
-          alan.style.background = "#ffffff";
-          alan.querySelectorAll(".table-scroll, .tablo-alan").forEach(function (el) {
-            el.style.overflow = "visible";
-            el.style.width = "100%";
+    const genislik=Math.max(1200, kaynak.scrollWidth || kaynak.getBoundingClientRect().width || 1200);
+    const worker=html2pdf().set({
+      margin:0,
+      html2canvas:{
+        scale:2,
+        useCORS:true,
+        backgroundColor:"#ffffff",
+        scrollX:0,
+        scrollY:0,
+        windowWidth:genislik,
+        onclone:function(klon){
+          const alan=klon.querySelector(hedef);
+          if(!alan) return;
+          alan.style.display="block";
+          alan.style.visibility="visible";
+          alan.style.position="static";
+          alan.style.width=genislik+"px";
+          alan.style.maxWidth="none";
+          alan.style.overflow="visible";
+          alan.style.background="#ffffff";
+          alan.querySelectorAll(".table-scroll, .tablo-alan").forEach(function(el){
+            el.style.overflow="visible";
+            el.style.width="100%";
+            el.style.maxWidth="none";
           });
-          alan.querySelectorAll("table").forEach(function (tablo) {
-            tablo.style.minWidth = "0";
-            tablo.style.width = "100%";
+          alan.querySelectorAll("table").forEach(function(tablo){
+            tablo.style.width="100%";
+            tablo.style.minWidth="0";
+            tablo.style.maxWidth="none";
           });
-          alan.querySelectorAll(".print-action, .hint, .paylas-alani").forEach(function (el) {
-            el.remove();
+          alan.querySelectorAll("input, textarea, select").forEach(function(el){
+            if(el.tagName==="INPUT" || el.tagName==="TEXTAREA") el.setAttribute("value",el.value);
+            el.style.color="#111111";
+            el.style.backgroundColor="#ffffff";
           });
+          alan.querySelectorAll(".print-action, .hint, .paylas-alani").forEach(function(el){el.remove();});
         }
-      },
-      jsPDF: { unit: "mm", format: "a3", orientation: "landscape" },
-      pagebreak: { mode: ["css", "legacy"] }
-    };
-    const pdfBlob = await html2pdf().set(secenekler).from(kaynak).outputPdf("blob");
-    const pdfDosyasi = new File([pdfBlob], dosyaAdi, { type: "application/pdf" });
-
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [pdfDosyasi] })) {
-      try {
-        await navigator.share({ files: [pdfDosyasi], title: baslik });
-        return;
-      } catch (paylasimHatasi) {
-        if (paylasimHatasi && paylasimHatasi.name === "AbortError") return;
       }
-    }
-
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-    const indirme = document.createElement("a");
-    indirme.href = pdfUrl;
-    indirme.download = dosyaAdi;
-    indirme.style.display = "none";
-    document.body.appendChild(indirme);
-    indirme.click();
-    indirme.remove();
-    setTimeout(function () { URL.revokeObjectURL(pdfUrl); }, 60000);
-    alert("PDF hazırlandı. İndirilen PDF dosyasını açarak Yazdır seçeneğini kullanabilirsiniz.");
-  } catch (hata) {
-    console.error("PDF oluşturma hatası:", hata);
-    alert("PDF oluşturulamadı. Lütfen tekrar deneyin.");
+    }).from(kaynak).toCanvas();
+    const canvas=await worker.get("canvas");
+    if(!canvas || !canvas.width || !canvas.height) throw new Error("Boş görsel oluşturuldu");
+    magazaGorselPenceresiAc(canvas, dosyaAdi, baslik);
+  } catch(hata) {
+    console.error("Tablo görseli oluşturma hatası:",hata);
+    alert("Tablo görseli oluşturulamadı. Sayfayı yenileyip tekrar deneyin.");
   }
 }
 
 function kasiyerSayfasiniYazdir() {
-  magazaBolumunuPdfYap("#cashier", "Kasiyer_Farklari.pdf", "Kasiyer Farkları");
+  magazaBolumunuGorseleCevir("#cashier", "Kasiyer_Farklari.png", "Kasiyer Farkları");
 }
 
 function elektrikSayfasiniYazdir() {
-  magazaBolumunuPdfYap("#electric", "Elektrik_Sayac_Cetveli.pdf", "Elektrik Sayacı Okuma Cetveli");
+  magazaBolumunuGorseleCevir("#electric", "Elektrik_Sayac_Cetveli.png", "Elektrik Sayacı Okuma Cetveli");
 }
 
 const electricBody=document.getElementById('electricBody');
@@ -1506,14 +1574,14 @@ document.querySelectorAll("input[name=personelSayisi],#sevkiyatGunleri input").f
 document.getElementById("ay").addEventListener("change",tabloOlustur);
 document.getElementById("yil").addEventListener("change",tabloOlustur);
 
-/* YALNIZCA BİLANÇO TABLOSUNU PDF OLARAK HAZIRLA */
+/* YALNIZCA BİLANÇO TABLOSUNU GÖRSELE DÖNÜŞTÜR */
 function bilancoPaylas() {
     const kaynak = document.querySelector("#balance-page .tablo-alan > table");
     if (!kaynak) {
         alert("Bilanço tablosu bulunamadı.");
         return;
     }
-    magazaBolumunuPdfYap("#balance-page .tablo-alan", "Bilanco_Tablosu.pdf", "Aylık Bilanço");
+    magazaBolumunuGorseleCevir("#balance-page .tablo-alan", "Bilanco_Tablosu.png", "Aylık Bilanço");
 }
 
 
