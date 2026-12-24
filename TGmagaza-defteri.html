@@ -610,6 +610,25 @@ body.navigation-loading{overflow:hidden}
 .version-notes.active {
     display:block;
 }
+
+/* Telegram doğrulaması tamamlanana kadar uygulama içeriğini kilitle */
+body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
+#tg-auth-overlay{
+ position:fixed;inset:0;z-index:99999;display:flex;align-items:center;
+ justify-content:center;padding:24px;background:#eef1f3;color:#17232d;
+ font-family:Arial,Helvetica,sans-serif;text-align:center
+}
+#tg-auth-overlay .tg-auth-card{
+ width:min(100%,390px);padding:24px 20px;background:#fff;
+ border:1px solid #c5cdd3;border-radius:12px;box-shadow:0 8px 30px #00000012
+}
+#tg-auth-overlay .tg-auth-title{font-size:18px;font-weight:800;margin:0 0 12px}
+#tg-auth-overlay .tg-auth-message{font-size:14px;line-height:1.55;white-space:pre-line}
+#tg-auth-overlay .tg-auth-retry{
+ display:none;margin:18px auto 0;padding:11px 20px;border:0;border-radius:7px;
+ background:#16834b;color:#fff;font-weight:700;font-size:14px
+}
+
 </style>
 <script>
 /* KODULAR TINYDB KOPRUSU: sayfa acilmadan once WebViewString'e verilen kaydi geri yukler. */
@@ -628,8 +647,18 @@ body.navigation-loading{overflow:hidden}
 })();
 </script>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
+
 <body>
+<div id="tg-auth-overlay" role="status" aria-live="polite">
+ <div class="tg-auth-card">
+  <div class="tg-auth-title">MAĞAZA DEFTERİ</div>
+  <div id="tg-auth-message" class="tg-auth-message">Telegram kullanıcı doğrulaması yapılıyor...</div>
+  <button id="tg-auth-retry" class="tg-auth-retry" type="button">TEKRAR DENE</button>
+ </div>
+</div>
+
 <header>
 <button class="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" onclick="toggleMenu()" id="menuToggle">☰</button>
 <div class="header-title"><h1>MAĞAZA DEFTERİ</h1><p>Elektrik • Kasiyer • Fire • Bilanço</p></div>
@@ -1446,5 +1475,85 @@ tabloOlustur();
         </ul>
     </div>
 </div>
+
+<script>
+/* MAĞAZA DEFTERİ – Telegram Mini App sunucu doğrulaması */
+(function () {
+  "use strict";
+
+  const MAGAZA_AUTH_API_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
+  const overlay = document.getElementById("tg-auth-overlay");
+  const message = document.getElementById("tg-auth-message");
+  const retryButton = document.getElementById("tg-auth-retry");
+
+  function hataGoster(metin) {
+    message.textContent = metin || "Telegram kullanıcı doğrulaması başarısız.";
+    retryButton.style.display = "inline-block";
+  }
+
+  async function telegramKullaniciDogrula() {
+    retryButton.style.display = "none";
+    message.textContent = "Telegram kullanıcı doğrulaması yapılıyor...";
+
+    try {
+      const tg = window.Telegram && window.Telegram.WebApp
+        ? window.Telegram.WebApp
+        : null;
+
+      if (!tg) {
+        hataGoster("Bu sayfa Telegram içinden açılmalıdır. Lütfen KısaKod PLUS botundaki Mağaza Defteri butonunu kullanın.");
+        return;
+      }
+
+      tg.ready();
+      tg.expand();
+
+      // Kimlik bilgisi olarak yalnızca imzalı initData kullanılır.
+      const initData = String(tg.initData || "");
+
+      if (!initData) {
+        hataGoster("Telegram oturum bilgisi alınamadı. Sayfayı Telegram botundaki butondan yeniden açın.");
+        return;
+      }
+
+      const url = MAGAZA_AUTH_API_URL
+        + "?func=URUN_ARA"
+        + "&initData=" + encodeURIComponent(initData);
+
+      const response = await fetch(url, {
+        method: "GET",
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("Sunucu HTTP " + response.status + " yanıtı verdi.");
+      }
+
+      const sonuc = await response.json();
+
+      if (!sonuc || sonuc.success !== true || sonuc.authorized !== true) {
+        hataGoster(
+          sonuc && (sonuc.message || sonuc.error)
+            ? String(sonuc.message || sonuc.error)
+            : "Telegram kullanıcı doğrulaması başarısız. Kullanıcı yetkinizi kontrol edin."
+        );
+        return;
+      }
+
+      // Yalnızca sunucunun olumlu yanıtından sonra uygulamayı görünür yap.
+      document.body.classList.add("tg-auth-ok");
+      overlay.remove();
+
+    } catch (err) {
+      console.error("Mağaza Defteri Telegram doğrulama hatası:", err);
+      hataGoster("Sunucu bağlantısı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+    }
+  }
+
+  retryButton.addEventListener("click", telegramKullaniciDogrula);
+  telegramKullaniciDogrula();
+})();
+</script>
+
 </body>
 </html>
