@@ -623,6 +623,21 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
  border:1px solid #c5cdd3;border-radius:12px;box-shadow:0 8px 30px #00000012
 }
 #tg-auth-overlay .tg-auth-title{font-size:18px;font-weight:800;margin:0 0 12px}
+  #tg-auth-overlay .tg-auth-spinner {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 18px;
+  border: 4px solid #dce8e0;
+  border-top-color: #16834b;
+  border-radius: 50%;
+  animation: tgAuthSpin .8s linear infinite;
+}
+
+@keyframes tgAuthSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 #tg-auth-overlay .tg-auth-message{font-size:14px;line-height:1.55;white-space:pre-line}
 #tg-auth-overlay .tg-auth-retry{
  display:none;margin:18px auto 0;padding:11px 20px;border:0;border-radius:7px;
@@ -654,9 +669,17 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 <div id="tg-auth-overlay" role="status" aria-live="polite">
  <div class="tg-auth-card">
   <div class="tg-auth-title">MAĞAZA DEFTERİ</div>
-  <div id="tg-auth-message" class="tg-auth-message">Telegram kullanıcı doğrulaması yapılıyor...</div>
-  <button id="tg-auth-retry" class="tg-auth-retry" type="button">TEKRAR DENE</button>
- </div>
+
+  <div id="tg-auth-spinner" class="tg-auth-spinner"></div>
+
+  <div id="tg-auth-message" class="tg-auth-message">
+    Telegram kullanıcı doğrulaması yapılıyor...
+  </div>
+
+  <button id="tg-auth-retry" class="tg-auth-retry" type="button">
+    TEKRAR DENE
+  </button>
+</div>
 </div>
 
 <header>
@@ -1506,11 +1529,16 @@ tabloOlustur();
   }
 
   function hataGoster(metin) {
-    message.textContent = metin || "Telegram kullanıcı doğrulaması başarısız.";
-    retryButton.style.display = "inline-block";
-  }
+  message.textContent =
+    metin || "Telegram kullanıcı doğrulaması başarısız.";
+
+  document.getElementById("tg-auth-spinner").style.display = "none";
+
+  retryButton.style.display = "inline-block";
+}
 
   async function telegramKullaniciDogrula() {
+   document.getElementById("tg-auth-spinner").style.display = "block";
     retryButton.style.display = "none";
     message.textContent = "Telegram kullanıcı doğrulaması yapılıyor...";
 
@@ -1531,7 +1559,7 @@ tabloOlustur();
       const initData = auth.initData;
 
       if (!tg || !initData) {
-        hataGoster("Telegram doğrulaması alınamadı. Mağaza Defteri'ni KısaKod PLUS botundaki BİLANÇO butonundan yeniden açın.");
+        hataGoster("Telegram doğrulaması alınamadı. Mağaza Defteri'ni KısaKod PLUS botundaki MAĞAZA DEFTERİ butonundan yeniden açın.");
         return;
       }
 
