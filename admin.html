@@ -476,7 +476,12 @@ if (ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
 }
 
 window.addEventListener("message", function(event) {
-  if (event.source !== adminBridgeFrame.contentWindow || !event.data) return;
+ if (event.source !== adminBridgeFrame.contentWindow || !event.data) {
+  return;
+}
+
+document.getElementById("hata").textContent =
+  "MESAJ GELDİ: " + event.origin + " | " + event.data.type;
 
   // HtmlService iframe'i googleusercontent.com alt alan adında çalışır.
   if (event.data.type === "admin-bridge-ready") {
