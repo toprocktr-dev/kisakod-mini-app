@@ -475,40 +475,97 @@ if (ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
   adminBridgeFrame.src = ADMIN_BRIDGE_URL;
 }
 
+
 window.addEventListener("message", function(event) {
- if (event.source !== adminBridgeFrame.contentWindow || !event.data) {
-  return;
-}
 
-document.getElementById("hata").textContent =
-  "MESAJ GELDİ: " + event.origin + " | " + event.data.type;
+  var hata = document.getElementById("hata");
+  var kaynakIframe = event.source === adminBridgeFrame.contentWindow;
+  var tur = event.data && event.data.type
+    ? event.data.type
+    : "Bilinmeyen mesaj";
 
-  // HtmlService iframe'i googleusercontent.com alt alan adında çalışır.
+  // Tanılama: iframe'den veya başka bir pencereden gelen
+  // mesajın kaynağını ekranda göster.
+  if (tur === "admin-bridge-ready" || tur === "admin-rpc-result") {
+    hata.textContent =
+      "MESAJ ALINDI | Kaynak iframe: " +
+      kaynakIframe +
+      " | Origin: " +
+      event.origin +
+      " | Tür: " +
+      tur;
+  }
+
+  // Güvenlik kontrolleri
+  if (!kaynakIframe || !event.data) return;
+
   if (event.data.type === "admin-bridge-ready") {
-    if (event.origin !== "https://script.google.com" &&
-        !(event.origin.startsWith("https://") && event.origin.endsWith(".googleusercontent.com"))) return;
+
+    if (
+      event.origin !== "https://script.google.com" &&
+      !(
+        event.origin.startsWith("https://") &&
+        event.origin.endsWith(".googleusercontent.com")
+      )
+    ) {
+      hata.textContent =
+        "KÖPRÜ ORIGIN REDDEDİLDİ: " + event.origin;
+      return;
+    }
+
     ADMIN_BRIDGE_ORIGIN = event.origin;
     adminBridgeReady = true;
-    document.getElementById("hata").textContent =
-  "KÖPRÜ HAZIR: " + event.origin;
+
+    hata.textContent =
+      "KÖPRÜ HAZIR: " + event.origin;
+
     while (adminRpcQueue.length) {
       const queued = adminRpcQueue.shift();
-      adminBridgeFrame.contentWindow.postMessage(queued.message, ADMIN_BRIDGE_ORIGIN);
+
+      adminBridgeFrame.contentWindow.postMessage(
+        queued.message,
+        ADMIN_BRIDGE_ORIGIN
+      );
     }
+
     return;
   }
 
-  if (event.data.type !== "admin-rpc-result" ||
-      !ADMIN_BRIDGE_ORIGIN || event.origin !== ADMIN_BRIDGE_ORIGIN) return;
+  if (
+    event.data.type !== "admin-rpc-result" ||
+    !ADMIN_BRIDGE_ORIGIN ||
+    event.origin !== ADMIN_BRIDGE_ORIGIN
+  ) return;
+
   const pending = adminRpcPending.get(event.data.id);
   if (!pending) return;
+
   adminRpcPending.delete(event.data.id);
+
   if (event.data.ok) {
-    if (pending.success) pending.success(event.data.result);
+    if (pending.success) {
+      pending.success(event.data.result);
+    }
   } else {
-    if (pending.failure) pending.failure({message:event.data.error || "Sunucu bağlantı hatası."});
+    if (pending.failure) {
+      pending.failure({
+        message: event.data.error || "Sunucu bağlantı hatası."
+      });
+    }
   }
 });
+
+// Iframe'in yüklenme durumunu da görünür yap.
+adminBridgeFrame.addEventListener("load", function() {
+  document.getElementById("hata").textContent =
+    "IFRAME YÜKLENDİ. Köprü mesajı bekleniyor...";
+});
+
+adminBridgeFrame.addEventListener("error", function() {
+  document.getElementById("hata").textContent =
+    "IFRAME YÜKLENEMEDİ.";
+});
+
 
 function adminRpc(method, args, handlers) {
   if (!ADMIN_BRIDGE_URL || ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
