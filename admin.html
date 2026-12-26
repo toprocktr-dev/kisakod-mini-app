@@ -1,0 +1,1287 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KısaKod Yönetim Paneli</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f3f5f8;
+  color:#263238;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.giris{
+  max-width:380px;
+  margin:90px auto;
+  padding:28px;
+  background:white;
+  border-radius:14px;
+  box-shadow:0 5px 25px #0001;
+}
+.giris h2{text-align:center;color:#16834b}
+.giris input{
+  width:100%;padding:13px;margin:12px 0;
+  border:1px solid #ddd;border-radius:8px;
+}
+.ana-buton{
+  width:100%;padding:13px;border:0;
+  border-radius:8px;background:#16834b;
+  color:white;font-weight:bold;
+}
+#hata{color:#d32f2f;font-size:13px}
+.panel{display:none;padding:18px;max-width:1400px;margin:auto}
+.ust{
+  display:flex;justify-content:space-between;
+  align-items:center;flex-wrap:wrap;gap:10px;
+}
+.ust h2{margin:5px 0;color:#16834b}
+.cikis{
+  background:#d94343;color:white;border:0;
+  padding:10px 16px;border-radius:7px;
+}
+.menu{
+  display:flex;gap:8px;flex-wrap:wrap;margin:20px 0;
+}
+.menu button{
+  border:0;padding:11px 15px;border-radius:8px;
+  background:#e1e6eb;color:#344;
+  font-weight:bold;
+}
+.menu button.aktif{background:#16834b;color:white}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;margin-bottom:20px;
+}
+.kart{
+  background:white;padding:18px;border-radius:12px;
+  box-shadow:0 2px 8px #0000000a;
+}
+.kart small{color:#777}
+.kart strong{display:block;font-size:25px;margin-top:8px}
+.liste{
+  background:white;padding:18px;border-radius:12px;
+  margin-bottom:20px;overflow:hidden;
+}
+.liste h3{margin-top:0}
+.arama{
+  width:100%;padding:12px;border:1px solid #ddd;
+  border-radius:8px;margin:8px 0 15px;
+}
+.table-wrap{width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+th,td{padding:11px 9px;border-bottom:1px solid #eee;text-align:left}
+th{background:#f4f6f8}
+tr.uye-satir{cursor:pointer}
+tr.uye-satir:hover{background:#f0faf4}
+.durum{font-weight:bold}
+.modal{
+  display:none;position:fixed;inset:0;background:#0008;
+  z-index:10;align-items:center;justify-content:center;
+  padding:15px;
+}
+.modal-icerik{
+  background:white;padding:22px;border-radius:12px;
+  width:100%;max-width:480px;max-height:90vh;overflow:auto;
+}
+.modal-icerik label{display:block;font-size:13px;margin-top:12px}
+.modal-icerik input,.modal-icerik select{
+  width:100%;padding:11px;border:1px solid #ddd;
+  border-radius:7px;margin-top:5px;
+}
+.modal-butonlar{display:flex;gap:8px;margin-top:18px}
+.modal-butonlar button{flex:1;padding:12px;border:0;border-radius:7px}
+.kaydet{background:#16834b;color:white}
+.kapat{background:#e5e5e5}
+.bilgi{font-size:13px;color:#777;margin:10px 0}
+/* MOBİL UYUMLU GÖRÜNÜM */
+html{width:100%;min-height:100%;-webkit-text-size-adjust:100%;}
+body{width:100%;min-width:320px;overflow-x:hidden;}
+@media(max-width:700px){
+  .giris{width:calc(100% - 28px);max-width:420px;margin:8vh auto 20px;padding:22px;}
+  .panel{width:100%;max-width:none;padding:10px;}
+  .ust{align-items:center;}
+  .ust h2{font-size:19px;}
+  .cikis{padding:11px 14px;min-height:42px;}
+  .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0;}
+  .menu button{width:100%;min-height:44px;font-size:12px;padding:10px 6px;}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .kart{padding:13px;min-width:0;}
+  .kart strong{font-size:22px;}
+  .liste{padding:12px;margin-bottom:12px;border-radius:10px;}
+  .arama{font-size:16px;min-height:44px;}
+  .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{font-size:12px;}
+  th,td{padding:10px 8px;}
+  .modal{align-items:flex-end;padding:0;}
+  .modal-icerik{width:100%;max-width:none;max-height:88dvh;border-radius:16px 16px 0 0;padding:20px;}
+  .modal-icerik input,.modal-icerik select{font-size:16px;min-height:44px;}
+  .modal-butonlar button{min-height:46px;}
+}
+@media(max-width:380px){
+  .stats{grid-template-columns:1fr 1fr;}
+  .ust h2{font-size:17px;}
+  .menu button{font-size:11px;}
+}
+
+/* ARAMA KAYITLARI TABLOSU: genişliği sınırla */
+#logBolumu {
+  width: 100%;
+  max-width: 1120px;
+  margin-left: 0;
+  margin-right: auto;
+}
+#logBolumu .log-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#logBolumu .log-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  white-space: normal;
+  font-size: 12px;
+}
+#logBolumu .log-table th,
+#logBolumu .log-table td {
+  padding: 9px 7px;
+  overflow-wrap: anywhere;
+}
+#logBolumu .log-table th:nth-child(1) { width: 14%; }
+#logBolumu .log-table th:nth-child(2) { width: 15%; }
+#logBolumu .log-table th:nth-child(3) { width: 17%; }
+#logBolumu .log-table th:nth-child(4) { width: 22%; }
+#logBolumu .log-table th:nth-child(5) { width: 9%; }
+#logBolumu .log-table th:nth-child(6) { width: 11%; }
+#logBolumu .log-table th:nth-child(7) { width: 12%; }
+@media (max-width: 700px) {
+  #logBolumu { max-width: 100%; }
+  #logBolumu .log-table { min-width: 780px; table-layout: auto; white-space: nowrap; }
+  #logBolumu .log-table th,
+  #logBolumu .log-table td { overflow-wrap: normal; }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- YÖNETİCİ GİRİŞİ -->
+<div class="giris" id="girisEkrani">
+  <h2>KısaKod Yönetim</h2>
+  <p style="text-align:center;color:#777">Yönetici Paneli</p>
+  <input type="password" id="sifre" placeholder="Yönetici şifresi">
+<button type="button" class="ana-buton" id="girisButonu"
+onclick="girisYap()">
+GİRİŞ YAP
+</button>
+  <p id="hata"></p>
+</div>
+
+<!-- ANA PANEL -->
+<div class="panel" id="anaPanel">
+
+  <div class="ust">
+    <h2>KısaKod Yönetim Paneli</h2>
+    <button class="cikis" onclick="cikisYap()">ÇIKIŞ</button>
+  </div>
+
+  <!-- BÖLÜM MENÜSÜ -->
+  <div class="menu">
+    <button id="btnDashboard" class="aktif" onclick="bolumAc('dashboardBolumu',this)">GENEL BAKIŞ</button>
+    <button id="btnUyeler" onclick="bolumAc('uyelerBolumu',this)">ÜYE YÖNETİMİ</button>
+    <button id="btnLoglar" onclick="bolumAc('logBolumu',this)">ARAMA KAYITLARI</button>
+    <button id="btnOdemeler" onclick="bolumAc('odemeBolumu',this)">ÖDEME GEÇMİŞİ</button>
+    <button id="btnSpot" onclick="bolumAc('spotBolumu',this)">SPOT ÜRÜNLER</button>
+<button id="btnMesaj"onclick="bolumAc('mesajBolumu',this)">MESAJ GÖNDER</button>
+  </div>
+
+  <!-- GENEL BAKIŞ -->
+  <div id="dashboardBolumu">
+
+    <div class="stats">
+      <div class="kart">
+        <small>Toplam Üye</small>
+        <strong id="toplamUye">0</strong>
+      </div>
+      <div class="kart">
+        <small>Aktif Üye</small>
+        <strong id="aktifUye">0</strong>
+      </div>
+      <div class="kart">
+        <small>Ücretli Üye</small>
+        <strong id="ucretliUye">0</strong>
+      </div>
+      <div class="kart">
+        <small>Ücretsiz Üye</small>
+        <strong id="ucretsizUye">0</strong>
+      </div>
+      <div class="kart">
+        <small>Toplam Arama</small>
+        <strong id="toplamArama">0</strong>
+      </div>
+    </div>
+
+    <div class="liste">
+      <h3>Yönetim Bilgisi</h3>
+      <p class="bilgi">Üyeleri yönetmek, arama kayıtlarını ve ödeme geçmişini görüntülemek için yukarıdaki menüyü kullanabilirsiniz.</p>
+    </div>
+  </div>
+
+  <!-- ÜYE YÖNETİMİ -->
+  <!-- MESAJ GÖNDERİMİ -->
+<div class="liste" id="mesajBolumu" style="display:none">
+
+  <h3>Telegram Mesaj Gönderimi</h3>
+
+  <label>Gönderim Hedefi</label>
+  <select id="mesajHedef" onchange="mesajHedefDegisti()">
+    <option value="TEK">Tek kullanıcıya gönder</option>
+    <option value="AKTIF">Tüm aktif üyelere gönder</option>
+  </select>
+
+  <div id="tekKullaniciAlani">
+    <label>Telegram ID</label>
+    <input
+      id="mesajTelegramId"
+      class="arama"
+      type="text"
+      placeholder="Telegram ID girin">
+  </div>
+
+  <label>Mesaj Metni</label>
+  <textarea
+    id="mesajMetni"
+    maxlength="1000"
+    rows="5"
+    placeholder="Göndermek istediğiniz mesajı yazın..."
+    style="width:100%;padding:12px;border:1px solid #ccd2d8;border-radius:8px">
+  </textarea>
+
+  <label>Görsel Türü</label>
+  <select id="mesajGorselTuru" onchange="mesajGorselDegisti()">
+    <option value="YOK">Görselsiz</option>
+    <option value="URL">Görsel bağlantısı</option>
+    <option value="BASE64">Bilgisayardan görsel yükle</option>
+  </select>
+
+  <div id="mesajUrlAlani" style="display:none">
+    <label>Görsel URL</label>
+    <input
+      id="mesajGorselUrl"
+      class="arama"
+      type="url"
+      placeholder="https://...">
+  </div>
+
+  <div id="mesajDosyaAlani" style="display:none">
+    <label>Görsel Dosyası</label>
+    <input
+      id="mesajGorselDosya"
+      type="file"
+      accept="image/png,image/jpeg,image/webp">
+  </div>
+
+  <p id="mesajOnizlemeBilgi" class="bilgi">
+    Gönderim öncesinde hedef ve mesaj bilgilerini kontrol edin.
+  </p>
+
+  <button class="kaydet" onclick="mesajOnizleme()">
+    ÖNİZLEME VE ONAY
+  </button>
+
+  <div id="mesajOnayAlani" style="display:none;margin-top:15px">
+    <div id="mesajOnayMetni" class="bilgi"></div>
+    <button class="kaydet" id="mesajGonderButonu"
+      onclick="mesajGonder()">
+      GÖNDERİMİ BAŞLAT
+    </button>
+    <button class="kapat" onclick="mesajOnayIptal()">
+      İPTAL
+    </button>
+  </div>
+
+  <p id="mesajSonuc" class="bilgi"></p>
+
+</div>
+  <div class="liste" id="uyelerBolumu" style="display:none">
+    <h3>Üye Yönetimi</h3>
+    <input class="arama" id="arama"
+      placeholder="Telegram ID, kullanıcı adı veya isim ara..."
+      oninput="listeyiGoster()">
+
+    <div id="bilgi" class="bilgi">Üyeler yükleniyor...</div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Telegram ID</th>
+            <th>Kullanıcı</th>
+            <th>Ad Soyad</th>
+            <th>Durum</th>
+            <th>Üyelik</th>
+            <th>Bitiş</th>
+            <th>Kalan Gün</th>
+          </tr>
+        </thead>
+        <tbody id="uyeler"></tbody>
+      </table>
+    </div>
+    <p class="bilgi">Üye bilgilerini düzenlemek için ilgili satıra tıklayın.</p>
+  </div>
+
+  <!-- ARAMA KAYITLARI -->
+  <div class="liste" id="logBolumu" style="display:none">
+    <h3>Arama Kayıtları</h3>
+    <input class="arama" id="logArama"
+      placeholder="Tüm arama kayıtlarında Telegram ID veya kullanıcı adı ara..."
+      oninput="logAramaDegisti()">
+    <div id="logBilgi" class="bilgi">Arama kayıtları yükleniyor...</div>
+    <div class="sayfalama" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0">
+      <button type="button" id="logOnceki" onclick="logSayfaDegistir(-1)" disabled>◀ Önceki</button>
+      <span id="logSayfaBilgi">Sayfa 1</span>
+      <button type="button" id="logSonraki" onclick="logSayfaDegistir(1)" disabled>Sonraki ▶</button>
+    </div>
+    <div class="table-wrap log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Telegram ID</th>
+            <th>Kullanıcı</th>
+            <th>Arama</th>
+            <th>Sonuç</th>
+            <th>Kaynak</th>
+            <th>Cihaz</th>
+          </tr>
+        </thead>
+        <tbody id="loglar"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ÖDEME GEÇMİŞİ -->
+  <div class="liste" id="odemeBolumu" style="display:none">
+    <h3>Ödeme Geçmişi</h3>
+    <input class="arama" id="odemeArama"
+      placeholder="Telegram ID veya ödeme numarası ara..."
+      oninput="odemeleriGoster()">
+    <div id="odemeBilgi" class="bilgi">Ödemeler yükleniyor...</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Telegram ID</th>
+            <th>Ödeme ID</th>
+            <th>Tutar (Stars)</th>
+            <th>Başlangıç</th>
+            <th>Bitiş</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody id="odemeler"></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- SPOT ÜRÜNLER: SALT OKUNUR -->
+  <div class="liste" id="spotBolumu" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><h3>SPOT Ürünler</h3><p class="bilgi">KısaKod Google Sheets verileri · Salt okunur</p></div>
+      <button type="button" class="ana-buton" style="width:auto;padding:10px 16px" onclick="spotUrunleriYukle(spotSayfa)">↻ YENİLE</button>
+    </div>
+    <input class="arama" id="spotArama" placeholder="Ürün kodu, açıklama, barkod veya herhangi bir sütunda ara..." oninput="spotAramaDegisti()">
+    <div id="spotBilgi" class="bilgi">Ürünler yükleniyor...</div>
+    <div class="sayfalama" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0">
+      <button type="button" id="spotOnceki" onclick="spotSayfaDegistir(-1)" disabled>◀ Önceki</button>
+      <span id="spotSayfaBilgi">Sayfa 1</span>
+      <button type="button" id="spotSonraki" onclick="spotSayfaDegistir(1)" disabled>Sonraki ▶</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead id="spotBaslik"></thead><tbody id="spotSatirlar"></tbody></table>
+    </div>
+    <p class="bilgi">Bu ekran ürünleri yalnızca görüntüler. Kaynak Google Sheets verilerinde değişiklik yapılmaz.</p>
+  </div>
+
+<!-- ÜYE DÜZENLEME PENCERESİ -->
+<div class="modal" id="uyeModal">
+  <div class="modal-icerik">
+    <h3>Üye Bilgilerini Düzenle</h3>
+
+    <label>Telegram ID</label>
+    <input id="duzenTelegramId" disabled>
+
+    <label>Ad Soyad</label>
+    <input id="duzenAdSoyad" disabled>
+
+    <label>Kullanıcı Durumu</label>
+    <select id="duzenDurum">
+      <option value="AKTİF">AKTİF</option>
+      <option value="PASİF">PASİF</option>
+    </select>
+
+    <label>Üyelik Türü</label>
+    <select id="duzenUyelik">
+      <option value="ÜCRETSİZ">ÜCRETSİZ</option>
+      <option value="ÜCRETLİ">ÜCRETLİ</option>
+      <option value="SÜRESİZ">SÜRESİZ</option>
+    </select>
+
+    <label>Üyelik Başlangıç Tarihi</label>
+    <input type="date" id="duzenBaslangic">
+
+    <label>Üyelik Bitiş Tarihi</label>
+    <input type="date" id="duzenBitis">
+
+    <div class="modal-butonlar">
+      <button class="kaydet" onclick="uyeKaydet()">KAYDET</button>
+      <button class="kapat" onclick="modalKapat()">İPTAL</button>
+    </div>
+    <p id="uyeMesaj" class="bilgi"></p>
+  </div>
+</div>
+
+
+<iframe id="adminBridgeFrame" title="Güvenli yönetim bağlantısı" aria-hidden="true"
+  style="position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0"></iframe>
+<script>
+/*
+ * GitHub Pages -> Apps Script HtmlService köprüsü.
+ * ADMIN_BRIDGE_URL değerini kendi Web App adresinizle değiştirin.
+ */
+const ADMIN_BRIDGE_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec?func=ADMIN_BRIDGE";
+let ADMIN_BRIDGE_ORIGIN = "";
+const ADMIN_PARENT_ORIGIN = "https://toprocktr-dev.github.io";
+const adminBridgeFrame = document.getElementById("adminBridgeFrame");
+const adminRpcPending = new Map();
+let adminRpcCounter = 0;
+let adminBridgeReady = false;
+const adminRpcQueue = [];
+
+if (ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
+  console.warn("ADMIN_BRIDGE_URL henüz gerçek Apps Script Web App adresiyle değiştirilmedi.");
+} else {
+  adminBridgeFrame.src = ADMIN_BRIDGE_URL;
+}
+
+window.addEventListener("message", function(event) {
+  if (event.source !== adminBridgeFrame.contentWindow || !event.data) return;
+
+  // HtmlService iframe'i googleusercontent.com alt alan adında çalışır.
+  if (event.data.type === "admin-bridge-ready") {
+    if (event.origin !== "https://script.google.com" &&
+        !(event.origin.startsWith("https://") && event.origin.endsWith(".googleusercontent.com"))) return;
+    ADMIN_BRIDGE_ORIGIN = event.origin;
+    adminBridgeReady = true;
+    while (adminRpcQueue.length) {
+      const queued = adminRpcQueue.shift();
+      adminBridgeFrame.contentWindow.postMessage(queued.message, ADMIN_BRIDGE_ORIGIN);
+    }
+    return;
+  }
+
+  if (event.data.type !== "admin-rpc-result" ||
+      !ADMIN_BRIDGE_ORIGIN || event.origin !== ADMIN_BRIDGE_ORIGIN) return;
+  const pending = adminRpcPending.get(event.data.id);
+  if (!pending) return;
+  adminRpcPending.delete(event.data.id);
+  if (event.data.ok) {
+    if (pending.success) pending.success(event.data.result);
+  } else {
+    if (pending.failure) pending.failure({message:event.data.error || "Sunucu bağlantı hatası."});
+  }
+});
+
+function adminRpc(method, args, handlers) {
+  if (!ADMIN_BRIDGE_URL || ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
+    const err = {message:"Önce admin.html içindeki ADMIN_BRIDGE_URL alanına Apps Script Web App adresini ekleyin."};
+    if (handlers.failure) handlers.failure(err);
+    else console.error(err.message);
+    return;
+  }
+  const id = "rpc_" + (++adminRpcCounter) + "_" + Date.now();
+  adminRpcPending.set(id, handlers);
+  const message = {type:"admin-rpc",id,method,args};
+  if (adminBridgeReady && ADMIN_BRIDGE_ORIGIN) {
+    adminBridgeFrame.contentWindow.postMessage(message, ADMIN_BRIDGE_ORIGIN);
+  } else {
+    adminRpcQueue.push({message:message});
+  }
+  setTimeout(function() {
+    const pending = adminRpcPending.get(id);
+    if (!pending) return;
+    adminRpcPending.delete(id);
+    if (pending.failure) pending.failure({message:"Apps Script bağlantısı zaman aşımına uğradı. Web App dağıtımını ve köprü adresini kontrol edin."});
+  }, 30000);
+}
+
+function makeAdminRunner(handlers) {
+  return new Proxy({}, {
+    get:function(_target, property) {
+      if (property === "withSuccessHandler") return function(fn) {
+        return makeAdminRunner(Object.assign({}, handlers, {success:fn}));
+      };
+      if (property === "withFailureHandler") return function(fn) {
+        return makeAdminRunner(Object.assign({}, handlers, {failure:fn}));
+      };
+      if (property === "withUserObject") return function() { return makeAdminRunner(handlers); };
+      return function() { adminRpc(String(property), Array.from(arguments), handlers); };
+    }
+  });
+}
+window.google = window.google || {};
+window.google.script = window.google.script || {};
+Object.defineProperty(window.google.script, "run", {get:function(){return makeAdminRunner({});}});
+</script>
+
+<script>
+let adminOturum = "";
+let tumUyeler = [];
+let tumLoglar = [];
+let logSayfa = 1;
+let logToplamSayfa = 1;
+let logToplamKayit = 0;
+let logEslesenKayit = 0;
+let logAramaZamanlayici = null;
+const LOG_SAYFA_BOYUTU = 500;
+let tumOdemeler = [];
+let seciliUye = null;
+let canliYenilemeZamanlayici = null;
+let canliYenilemeSuruyor = false;
+
+document.addEventListener("DOMContentLoaded", function() {
+  const sifreAlani = document.getElementById("sifre");
+  if (sifreAlani) {
+    sifreAlani.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") girisYap();
+    });
+  }
+});
+
+function guvenli(deger) {
+  return String(deger == null ? "" : deger).replace(/[&<>"']/g, function(s) {
+    return {
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[s];
+  });
+}
+
+function tarihGoster(deger) {
+  if (!deger) return "";
+  if (deger instanceof Date) {
+    return deger.toLocaleDateString("tr-TR");
+  }
+  return String(deger);
+}
+
+function tarihInput(deger) {
+  if (!deger) return "";
+
+  if (deger instanceof Date) {
+    return deger.getFullYear() + "-" +
+      String(deger.getMonth() + 1).padStart(2, "0") + "-" +
+      String(deger.getDate()).padStart(2, "0");
+  }
+
+  const s = String(deger).trim();
+
+  // Google Sheets: 05.12.2026 veya 05.12.2026 18:00:37
+  const tr = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+
+  if (tr) {
+    return tr[3] + "-" +
+      tr[2].padStart(2, "0") + "-" +
+      tr[1].padStart(2, "0");
+  }
+
+  // ISO tarih
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+
+  if (iso) {
+    return iso[1] + "-" +
+      iso[2].padStart(2, "0") + "-" +
+      iso[3].padStart(2, "0");
+  }
+
+  return "";
+}
+
+
+
+function girisYap() {
+  var sifre = document.getElementById("sifre").value;
+  var hata = document.getElementById("hata");
+  var buton = document.getElementById("girisButonu");
+
+  if (!sifre) {
+    hata.textContent = "Şifre giriniz.";
+    return;
+  }
+
+  buton.disabled = true;
+  buton.textContent = "⏳ BAĞLANIYOR...";
+  hata.textContent = "";
+
+  var cevapGeldi = false;
+
+  var bekleme = setTimeout(function() {
+    if (!cevapGeldi) {
+      buton.disabled = false;
+      buton.textContent = "GİRİŞ YAP";
+      hata.textContent =
+        "Sunucudan 10 saniyedir cevap gelmiyor. Google Apps Script bağlantısını kontrol etmeliyiz.";
+    }
+  }, 10000);
+
+  try {
+    if (typeof google === "undefined" ||
+        !google.script ||
+        !google.script.run) {
+      throw new Error("Google Apps Script bağlantısı bulunamadı. Panel yanlış adresten açılmış olabilir.");
+    }
+
+    google.script.run
+      .withSuccessHandler(function(sonuc) {
+        cevapGeldi = true;
+        clearTimeout(bekleme);
+
+        buton.disabled = false;
+        buton.textContent = "GİRİŞ YAP";
+
+        if (sonuc && sonuc.success && sonuc.token) {
+          adminOturum = sonuc.token;
+          document.getElementById("girisEkrani").style.display = "none";
+          document.getElementById("anaPanel").style.display = "block";
+          uyeleriYukle();
+          canliYenilemeyiBaslat();
+        } else {
+          hata.textContent = sonuc && sonuc.message
+            ? sonuc.message
+            : "Giriş başarısız.";
+        }
+      })
+      .withFailureHandler(function(err) {
+        cevapGeldi = true;
+        clearTimeout(bekleme);
+
+        buton.disabled = false;
+        buton.textContent = "GİRİŞ YAP";
+        hata.textContent = "Sunucu hatası: " + err.message;
+      })
+      .adminGirisKontrol(sifre);
+
+  } catch (err) {
+    cevapGeldi = true;
+    clearTimeout(bekleme);
+
+    buton.disabled = false;
+    buton.textContent = "GİRİŞ YAP";
+    hata.textContent = "JavaScript hatası: " + err.message;
+  }
+}
+
+
+
+function bolumAc(id, buton) {
+  [
+    "dashboardBolumu",
+    "uyelerBolumu",
+    "logBolumu",
+    "odemeBolumu",
+    "spotBolumu",
+    "mesajBolumu"
+  ].forEach(function(x) {
+    document.getElementById(x).style.display = "none";
+  });
+
+  document.getElementById(id).style.display = "block";
+
+  document.querySelectorAll(".menu button").forEach(function(b) {
+    b.classList.remove("aktif");
+  });
+
+  if (buton) buton.classList.add("aktif");
+
+  if (id === "uyelerBolumu" && tumUyeler.length === 0) uyeleriYukle();
+  if (id === "logBolumu") loglariYukle();
+  if (id === "odemeBolumu" && tumOdemeler.length === 0) odemeleriYukle();
+  if (id === "spotBolumu") spotUrunleriYukle(1);
+}
+
+function uyeleriYukle() {
+  document.getElementById("bilgi").textContent = "Üyeler yükleniyor...";
+
+  google.script.run
+    .withSuccessHandler(function(veri) {
+      if (!veri || !veri.success) {
+        tumUyeler = [];
+        document.getElementById("bilgi").textContent =
+          (veri && veri.message) || "Üye listesi alınamadı.";
+        istatistikleriGuncelle();
+        return;
+      }
+      tumUyeler = Array.isArray(veri.uyeler) ? veri.uyeler : [];
+      listeyiGoster();
+      istatistikleriGuncelle();
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById("bilgi").textContent =
+        "Üyeler alınamadı: " + (err.message || err);
+    })
+    .adminUyeleriGetir(adminOturum);
+}
+
+function istatistikleriGuncelle() {
+  document.getElementById("toplamUye").textContent = tumUyeler.length;
+
+  document.getElementById("aktifUye").textContent =
+    tumUyeler.filter(x => String(x.durum).toUpperCase() === "AKTİF").length;
+
+  document.getElementById("ucretliUye").textContent =
+    tumUyeler.filter(x => String(x.uyelikDurum).toUpperCase() === "ÜCRETLİ").length;
+
+  document.getElementById("ucretsizUye").textContent =
+    tumUyeler.filter(x => String(x.uyelikDurum).toUpperCase() === "ÜCRETSİZ").length;
+
+  let toplam = tumUyeler.reduce(function(t,x) {
+    return t + (Number(x.aramaSayisi) || 0);
+  },0);
+
+  document.getElementById("toplamArama").textContent = toplam.toLocaleString("tr-TR");
+}
+
+function listeyiGoster() {
+  const ara = document.getElementById("arama").value.toLocaleLowerCase("tr-TR");
+  const tbody = document.getElementById("uyeler");
+
+  const liste = tumUyeler.filter(function(u) {
+    return [
+      u.telegramId,u.kullaniciAdi,u.adSoyad,u.durum,u.uyelikDurum
+    ].join(" ").toLocaleLowerCase("tr-TR").includes(ara);
+  });
+
+  document.getElementById("bilgi").textContent =
+    "Gösterilen üye: " + liste.length + " / " + tumUyeler.length;
+
+  tbody.innerHTML = liste.map(function(u) {
+    return `
+      <tr class="uye-satir" onclick="uyeDuzenle('${guvenli(u.telegramId)}')">
+        <td>${guvenli(u.telegramId)}</td>
+        <td>${guvenli(u.kullaniciAdi)}</td>
+        <td>${guvenli(u.adSoyad)}</td>
+        <td>${guvenli(u.durum)}</td>
+        <td>${guvenli(u.uyelikDurum)}</td>
+        <td>${guvenli(tarihGoster(u.uyelikBitis))}</td>
+        <td>${guvenli(u.kalanGun)}</td>
+      </tr>`;
+  }).join("");
+}
+
+function uyeDuzenle(id) {
+  seciliUye = tumUyeler.find(x => String(x.telegramId) === String(id));
+  if (!seciliUye) return;
+
+  document.getElementById("duzenTelegramId").value = seciliUye.telegramId || "";
+  document.getElementById("duzenAdSoyad").value = seciliUye.adSoyad || "";
+  document.getElementById("duzenDurum").value = seciliUye.durum || "AKTİF";
+  document.getElementById("duzenUyelik").value = seciliUye.uyelikDurum || "ÜCRETSİZ";
+  document.getElementById("duzenBaslangic").value = tarihInput(seciliUye.uyelikBaslangic);
+  document.getElementById("duzenBitis").value = tarihInput(seciliUye.uyelikBitis);
+  document.getElementById("uyeMesaj").textContent = "";
+
+  document.getElementById("uyeModal").style.display = "flex";
+}
+
+function modalKapat() {
+  document.getElementById("uyeModal").style.display = "none";
+}
+
+function uyeKaydet() {
+  if (!seciliUye) return;
+
+  const yeni = {
+    durum: document.getElementById("duzenDurum").value,
+    uyelikDurum: document.getElementById("duzenUyelik").value,
+    baslangic: document.getElementById("duzenBaslangic").value,
+    bitis: document.getElementById("duzenBitis").value
+  };
+
+  if (yeni.uyelikDurum !== "SÜRESİZ" &&
+      yeni.uyelikBitis &&
+      yeni.uyelikBaslangic &&
+      yeni.uyelikBitis < yeni.uyelikBaslangic) {
+    document.getElementById("uyeMesaj").textContent =
+      "Bitiş tarihi başlangıç tarihinden önce olamaz.";
+    return;
+  }
+
+  document.getElementById("uyeMesaj").textContent = "Kaydediliyor...";
+
+  google.script.run
+    .withSuccessHandler(function(sonuc) {
+      if (sonuc && sonuc.success) {
+        document.getElementById("uyeMesaj").textContent = "Üye bilgileri güncellendi.";
+        uyeleriYukle();
+        setTimeout(modalKapat,700);
+      } else {
+        document.getElementById("uyeMesaj").textContent =
+          (sonuc && sonuc.message) || "Güncelleme başarısız.";
+      }
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById("uyeMesaj").textContent =
+        err.message || "Kayıt sırasında hata oluştu.";
+    })
+    .adminUyeGuncelle(adminOturum, seciliUye.telegramId, yeni);
+}
+
+function logAramaDegisti() {
+  if (logAramaZamanlayici) clearTimeout(logAramaZamanlayici);
+  logAramaZamanlayici = setTimeout(function() {
+    logSayfa = 1;
+    loglariYukle();
+  }, 350);
+}
+
+function loglariYukle() {
+  document.getElementById("logBilgi").textContent = "Tüm kayıtlar içinde aranıyor...";
+  const arama = document.getElementById("logArama").value.trim();
+  google.script.run
+    .withSuccessHandler(function(veri) {
+      if (!veri || !veri.success) {
+        tumLoglar = [];
+        document.getElementById("logBilgi").textContent =
+          (veri && veri.message) || "Arama kayıtları alınamadı.";
+        return;
+      }
+      tumLoglar = Array.isArray(veri.kayitlar) ? veri.kayitlar : [];
+      logToplamKayit = Number(veri.toplamKayit || 0);
+      logEslesenKayit = Number(veri.eslesenKayit || 0);
+      logToplamSayfa = Math.max(1, Number(veri.toplamSayfa || 1));
+      logSayfa = Number(veri.sayfa || logSayfa);
+      loglariGoster();
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById("logBilgi").textContent =
+        "Kayıtlar alınamadı: " + (err.message || err);
+    })
+    .adminLoglariGetir(adminOturum, logSayfa, LOG_SAYFA_BOYUTU, arama);
+}
+
+function logSayfaDegistir(yon) {
+  const yeniSayfa = logSayfa + yon;
+  if (yeniSayfa < 1 || yeniSayfa > logToplamSayfa) return;
+  logSayfa = yeniSayfa;
+  loglariYukle();
+}
+
+function loglariGoster() {
+  const ara = document.getElementById("logArama").value.trim();
+  document.getElementById("logBilgi").textContent =
+    "Bu sayfada gösterilen: " + tumLoglar.length + " / " + logEslesenKayit.toLocaleString("tr-TR") +
+    (ara ? " eşleşme" : " kayıt") +
+    " | Toplam kayıt: " + logToplamKayit.toLocaleString("tr-TR");
+  document.getElementById("logSayfaBilgi").textContent =
+    "Sayfa " + logSayfa + " / " + logToplamSayfa;
+  document.getElementById("logOnceki").disabled = logSayfa <= 1;
+  document.getElementById("logSonraki").disabled = logSayfa >= logToplamSayfa;
+
+  document.getElementById("loglar").innerHTML = tumLoglar.map(function(x) {
+    return `<tr>
+      <td>${guvenli(tarihGoster(x.tarih))}</td>
+      <td>${guvenli(x.telegramId)}</td>
+      <td>${guvenli(x.kullanici)}</td>
+      <td>${guvenli(x.arama)}</td>
+      <td>${guvenli(x.sonuc)}</td>
+      <td>${guvenli(x.kaynak)}</td>
+      <td>${guvenli(x.cihaz || "-")}</td>
+    </tr>`;
+  }).join("");
+}
+
+function odemeleriYukle() {
+  document.getElementById("odemeBilgi").textContent = "Ödemeler yükleniyor...";
+
+  google.script.run
+    .withSuccessHandler(function(veri) {
+      if (!veri || !veri.success) {
+        tumOdemeler = [];
+        document.getElementById("odemeBilgi").textContent =
+          (veri && veri.message) || "Ödeme kayıtları alınamadı.";
+        return;
+      }
+      tumOdemeler = Array.isArray(veri.odemeler) ? veri.odemeler : [];
+      odemeleriGoster();
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById("odemeBilgi").textContent =
+        "Ödemeler alınamadı: " + (err.message || err);
+    })
+    .adminOdemeleriGetir(adminOturum);
+}
+
+function odemeleriGoster() {
+  const ara = document.getElementById("odemeArama").value.toLocaleLowerCase("tr-TR");
+  const liste = tumOdemeler.filter(function(x) {
+    return [x.tarih,x.telegramId,x.odemeId,x.tutar,x.durum]
+      .join(" ").toLocaleLowerCase("tr-TR").includes(ara);
+  });
+
+  document.getElementById("odemeBilgi").textContent =
+    "Gösterilen ödeme: " + liste.length + " / " + tumOdemeler.length;
+
+  document.getElementById("odemeler").innerHTML = liste.map(function(x) {
+    return `<tr>
+      <td>${guvenli(tarihGoster(x.tarih))}</td>
+      <td>${guvenli(x.telegramId)}</td>
+      <td>${guvenli(x.odemeId)}</td>
+      <td>${guvenli(x.tutar)}</td>
+      <td>${guvenli(tarihGoster(x.baslangic))}</td>
+      <td>${guvenli(tarihGoster(x.bitis))}</td>
+      <td>${guvenli(x.durum)}</td>
+    </tr>`;
+  }).join("");
+}
+
+// Panel açıkken yeni kayıtları otomatik kontrol eder.
+// 10 saniyede bir yalnızca ekranda açık olan bölüm yenilenir.
+function canliYenilemeyiBaslat() {
+  canliYenilemeyiDurdur();
+  canliYenilemeZamanlayici = setInterval(canliVerileriYenile, 10000);
+}
+
+function canliYenilemeyiDurdur() {
+  if (canliYenilemeZamanlayici) {
+    clearInterval(canliYenilemeZamanlayici);
+    canliYenilemeZamanlayici = null;
+  }
+  canliYenilemeSuruyor = false;
+}
+
+function canliVerileriYenile() {
+  if (!adminOturum || canliYenilemeSuruyor) return;
+
+  const bolumler = ["dashboardBolumu", "uyelerBolumu", "logBolumu", "odemeBolumu", "spotBolumu"];
+  const aktifBolum = bolumler.find(function(id) {
+    return document.getElementById(id).style.display !== "none";
+  }) || "dashboardBolumu";
+
+  canliYenilemeSuruyor = true;
+  let metod = "adminUyeleriGetir";
+  if (aktifBolum === "logBolumu") metod = "adminLoglariGetir";
+  if (aktifBolum === "odemeBolumu") metod = "adminOdemeleriGetir";
+const tamamla = function() { canliYenilemeSuruyor = false; };
+  const istek = google.script.run
+    .withSuccessHandler(function(veri) {
+      try {
+        if (!veri || !veri.success) return;
+
+        if (metod === "adminUyeleriGetir") {
+          tumUyeler = Array.isArray(veri.uyeler) ? veri.uyeler : [];
+          istatistikleriGuncelle();
+          if (aktifBolum === "uyelerBolumu") listeyiGoster();
+        } else if (metod === "adminLoglariGetir") {
+          tumLoglar = Array.isArray(veri.kayitlar) ? veri.kayitlar : [];
+          logToplamKayit = Number(veri.toplamKayit || 0);
+          logEslesenKayit = Number(veri.eslesenKayit || 0);
+          logToplamSayfa = Math.max(1, Number(veri.toplamSayfa || 1));
+          logSayfa = Number(veri.sayfa || logSayfa);
+          loglariGoster();
+        } else if (metod === "adminOdemeleriGetir") {
+          tumOdemeler = Array.isArray(veri.odemeler) ? veri.odemeler : [];
+          odemeleriGoster();
+        }
+      } finally {
+        tamamla();
+      }
+    })
+    .withFailureHandler(function(err) {
+      tamamla();
+      console.warn("Canlı yenileme hatası:", err && err.message ? err.message : err);
+    });
+
+  if (metod === "adminLoglariGetir") istek.adminLoglariGetir(
+    adminOturum, logSayfa, LOG_SAYFA_BOYUTU,
+    document.getElementById("logArama").value.trim()
+  );
+  else if (metod === "adminOdemeleriGetir") istek.adminOdemeleriGetir(adminOturum);
+  else istek.adminUyeleriGetir(adminOturum);
+}
+
+function cikisYap() {
+  const token = adminOturum;
+  canliYenilemeyiDurdur();
+  adminOturum = "";
+
+  google.script.run
+    .withSuccessHandler(function() {
+      document.getElementById("anaPanel").style.display = "none";
+      document.getElementById("girisEkrani").style.display = "block";
+      document.getElementById("sifre").value = "";
+      document.getElementById("hata").textContent = "";
+    })
+    .withFailureHandler(function() {
+      document.getElementById("anaPanel").style.display = "none";
+      document.getElementById("girisEkrani").style.display = "block";
+    })
+    .adminOturumKapat(token);
+}
+
+let spotSayfa = 1;
+const SPOT_SAYFA_BOYUTU = 50;
+let spotToplamSayfa = 1;
+let spotAramaZamanlayici = null;
+let spotIstekNo = 0;
+
+function spotAramaDegisti() {
+  if (spotAramaZamanlayici) clearTimeout(spotAramaZamanlayici);
+  spotAramaZamanlayici = setTimeout(function() {
+    spotUrunleriYukle(1);
+  }, 350);
+}
+
+function spotSayfaDegistir(yon) {
+  const yeni = spotSayfa + yon;
+  if (yeni < 1 || yeni > spotToplamSayfa) return;
+  spotUrunleriYukle(yeni);
+}
+
+function spotUrunleriYukle(sayfa) {
+  if (!adminOturum) return;
+  spotSayfa = Math.max(1, Number(sayfa) || 1);
+  const arama = document.getElementById("spotArama").value.trim();
+  const bilgi = document.getElementById("spotBilgi");
+  const tbody = document.getElementById("spotSatirlar");
+  const istekNo = ++spotIstekNo;
+  bilgi.textContent = "SPOT ürünler yükleniyor...";
+  tbody.innerHTML = "";
+  document.getElementById("spotBaslik").innerHTML = "";
+
+  google.script.run
+    .withSuccessHandler(function(veri) {
+      if (istekNo !== spotIstekNo) return;
+      if (!veri || !veri.success) {
+        bilgi.textContent = (veri && veri.message) || "SPOT ürünleri alınamadı.";
+        return;
+      }
+      const basliklar = Array.isArray(veri.headers) ? veri.headers : [];
+      const satirlar = Array.isArray(veri.rows) ? veri.rows : [];
+      spotSayfa = Number(veri.page || spotSayfa);
+      spotToplamSayfa = Math.max(1, Number(veri.totalPages || 1));
+
+      document.getElementById("spotBaslik").innerHTML =
+        "<tr>" + basliklar.map(function(h) { return "<th>" + guvenli(h) + "</th>"; }).join("") + "</tr>";
+
+      if (!satirlar.length) {
+        tbody.innerHTML = '<tr><td colspan="' + Math.max(1, basliklar.length) + '" style="text-align:center;padding:25px">Gösterilecek ürün bulunamadı.</td></tr>';
+      } else {
+        tbody.innerHTML = satirlar.map(function(row) {
+          return "<tr>" + row.map(function(cell) {
+            return "<td>" + guvenli(cell) + "</td>";
+          }).join("") + "</tr>";
+        }).join("");
+      }
+
+      bilgi.textContent = "Toplam " + Number(veri.total || 0).toLocaleString("tr-TR") +
+        " ürün · Sayfada " + satirlar.length + " kayıt · Kaynak: " + guvenli(veri.sheetName || "SPOT_ÜRÜNLER");
+      document.getElementById("spotSayfaBilgi").textContent =
+        "Sayfa " + spotSayfa + " / " + spotToplamSayfa;
+      document.getElementById("spotOnceki").disabled = spotSayfa <= 1;
+      document.getElementById("spotSonraki").disabled = spotSayfa >= spotToplamSayfa;
+    })
+    .withFailureHandler(function(err) {
+      if (istekNo !== spotIstekNo) return;
+      bilgi.textContent = "Bağlantı hatası: " + (err.message || err);
+    })
+    .adminSpotUrunleriGetir(adminOturum, spotSayfa, SPOT_SAYFA_BOYUTU, arama);
+}
+
+
+function mesajHedefDegisti() {
+  const hedef = document.getElementById("mesajHedef").value;
+
+  document.getElementById("tekKullaniciAlani").style.display =
+    hedef === "TEK" ? "block" : "none";
+
+  mesajOnayIptal();
+}
+
+function mesajGorselDegisti() {
+  const tur = document.getElementById("mesajGorselTuru").value;
+
+  document.getElementById("mesajUrlAlani").style.display =
+    tur === "URL" ? "block" : "none";
+
+  document.getElementById("mesajDosyaAlani").style.display =
+    tur === "BASE64" ? "block" : "none";
+
+  mesajOnayIptal();
+}
+
+function mesajOnizleme() {
+  const hedef = document.getElementById("mesajHedef").value;
+  const telegramId = document.getElementById("mesajTelegramId").value.trim();
+  const mesaj = document.getElementById("mesajMetni").value.trim();
+  const tur = document.getElementById("mesajGorselTuru").value;
+
+  if (
+  hedef === "TEK" &&
+  (
+    telegramId.length === 0 ||
+    Array.from(telegramId).some(function(karakter) {
+      return karakter < "0" || karakter > "9";
+    })
+  )
+) {
+  alert("Geçerli bir Telegram ID girin. Girilen değer: " + JSON.stringify(telegramId));
+  return;
+}
+
+  if (!mesaj && tur === "YOK") {
+    alert("Mesaj metni veya görsel eklemelisiniz.");
+    return;
+  }
+
+  if (tur === "URL") {
+    const url = document.getElementById("mesajGorselUrl").value.trim();
+
+    if (!/^https:\/\/.+/i.test(url)) {
+      alert("Geçerli bir HTTPS görsel bağlantısı girin.");
+      return;
+    }
+  }
+
+  if (tur === "BASE64") {
+    const dosya = document.getElementById("mesajGorselDosya").files[0];
+
+    if (!dosya) {
+      alert("Göndermek için bir görsel seçin.");
+      return;
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(dosya.type)) {
+      alert("Yalnızca JPG, PNG veya WEBP görsel seçebilirsiniz.");
+      return;
+    }
+
+    if (dosya.size > 5 * 1024 * 1024) {
+      alert("Görsel boyutu 5 MB'dan küçük olmalı.");
+      return;
+    }
+  }
+
+  const hedefMetni = hedef === "TEK"
+    ? "Tek kullanıcı: " + telegramId
+    : "Tüm AKTİF üyeler";
+
+  document.getElementById("mesajOnayMetni").textContent =
+    "Hedef: " + hedefMetni +
+    " | Mesaj: " + (mesaj || "Yok") +
+    " | Görsel: " + tur +
+    " | Gönderimi başlatmak istediğinizden emin misiniz?";
+
+  document.getElementById("mesajOnayAlani").style.display = "block";
+  document.getElementById("mesajSonuc").textContent = "";
+}
+
+function mesajOnayIptal() {
+  document.getElementById("mesajOnayAlani").style.display = "none";
+}
+
+function mesajGonder() {
+  const buton = document.getElementById("mesajGonderButonu");
+  const sonucAlani = document.getElementById("mesajSonuc");
+
+  const veri = {
+    hedef: document.getElementById("mesajHedef").value,
+    telegramId: document.getElementById("mesajTelegramId").value.trim(),
+    mesaj: document.getElementById("mesajMetni").value.trim(),
+    gorselTuru: document.getElementById("mesajGorselTuru").value,
+    gorsel: ""
+  };
+
+  function istegiGonder() {
+    buton.disabled = true;
+    buton.textContent = "İŞLENİYOR...";
+    sonucAlani.textContent = "Mesaj kuyruğa ekleniyor...";
+
+    google.script.run
+      .withSuccessHandler(function(cevap) {
+        buton.disabled = false;
+        buton.textContent = "GÖNDERİMİ BAŞLAT";
+
+        if (!cevap || !cevap.success) {
+          sonucAlani.textContent =
+            "HATA: " + ((cevap && cevap.message) || "İşlem başarısız.");
+          return;
+        }
+
+        sonucAlani.textContent =
+          "İşlem kuyruğa eklendi. Hedef kişi sayısı: " +
+          (cevap.targetCount || 0) +
+          " | İş ID: " + (cevap.jobId || "-");
+
+        mesajOnayIptal();
+      })
+      .withFailureHandler(function(err) {
+        buton.disabled = false;
+        buton.textContent = "GÖNDERİMİ BAŞLAT";
+        sonucAlani.textContent =
+          "Bağlantı hatası: " + (err.message || err);
+      })
+      .adminMesajGonderimIste(adminOturum, veri);
+  }
+
+  if (veri.gorselTuru === "URL") {
+    veri.gorsel =
+      document.getElementById("mesajGorselUrl").value.trim();
+    istegiGonder();
+    return;
+  }
+
+  if (veri.gorselTuru === "BASE64") {
+    const dosya =
+      document.getElementById("mesajGorselDosya").files[0];
+
+    if (!dosya) {
+      alert("Görsel seçilmedi.");
+      return;
+    }
+
+    if (dosya.size > 5 * 1024 * 1024) {
+      alert("Görsel boyutu 5 MB'dan küçük olmalı.");
+      return;
+    }
+
+    const okuyucu = new FileReader();
+
+    okuyucu.onload = function(e) {
+      veri.gorsel = e.target.result;
+      istegiGonder();
+    };
+
+    okuyucu.onerror = function() {
+      sonucAlani.textContent = "Görsel okunamadı.";
+    };
+
+    okuyucu.readAsDataURL(dosya);
+    return;
+  }
+
+  istegiGonder();
+}
+</script>
+
+</body>
+</html>
