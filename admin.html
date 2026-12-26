@@ -270,7 +270,7 @@ GİRİŞ YAP
   <select id="mesajGorselTuru" onchange="mesajGorselDegisti()">
     <option value="YOK">Görselsiz</option>
     <option value="URL">Görsel bağlantısı</option>
-    <option value="BASE64">Bilgisayardan görsel yükle</option>
+    <option value="BASE64" disabled>Bilgisayardan görsel yükle (doğrudan API ile desteklenmiyor)</option>
   </select>
 
   <div id="mesajUrlAlani" style="display:none">
@@ -453,143 +453,75 @@ GİRİŞ YAP
 </div>
 
 
-<iframe id="adminBridgeFrame" title="Güvenli yönetim bağlantısı" aria-hidden="true"
-  style="position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0"></iframe>
 <script>
-/*
- * GitHub Pages -> Apps Script HtmlService köprüsü.
- * ADMIN_BRIDGE_URL değerini kendi Web App adresinizle değiştirin.
- */
-const ADMIN_BRIDGE_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec?func=ADMIN_BRIDGE";
-let ADMIN_BRIDGE_ORIGIN = "";
-const ADMIN_PARENT_ORIGIN = "https://toprocktr-dev.github.io";
-const adminBridgeFrame = document.getElementById("adminBridgeFrame");
-const adminRpcPending = new Map();
-let adminRpcCounter = 0;
-let adminBridgeReady = false;
-const adminRpcQueue = [];
+/* KısaKod Yönetim Paneli — doğrudan Apps Script JSONP API bağlantısı */
+const ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
+let adminApiCounter = 0;
+const adminApiPending = new Map();
 
-if (ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
-  console.warn("ADMIN_BRIDGE_URL henüz gerçek Apps Script Web App adresiyle değiştirilmedi.");
-} else {
-  adminBridgeFrame.src = ADMIN_BRIDGE_URL;
-}
-
-
-window.addEventListener("message", function(event) {
-
-  var hata = document.getElementById("hata");
-  var kaynakIframe = event.source === adminBridgeFrame.contentWindow;
-  var tur = event.data && event.data.type
-    ? event.data.type
-    : "Bilinmeyen mesaj";
-
-  // Tanılama: iframe'den veya başka bir pencereden gelen
-  // mesajın kaynağını ekranda göster.
-  if (tur === "admin-bridge-ready" || tur === "admin-rpc-result") {
-    hata.textContent =
-      "MESAJ ALINDI | Kaynak iframe: " +
-      kaynakIframe +
-      " | Origin: " +
-      event.origin +
-      " | Tür: " +
-      tur;
-  }
-
-  // Güvenlik kontrolleri
-  if (!kaynakIframe || !event.data) return;
-
-  if (event.data.type === "admin-bridge-ready") {
-
-    if (
-      event.origin !== "https://script.google.com" &&
-      !(
-        event.origin.startsWith("https://") &&
-        event.origin.endsWith(".googleusercontent.com")
-      )
-    ) {
-      hata.textContent =
-        "KÖPRÜ ORIGIN REDDEDİLDİ: " + event.origin;
-      return;
-    }
-
-    ADMIN_BRIDGE_ORIGIN = event.origin;
-    adminBridgeReady = true;
-
-    hata.textContent =
-      "KÖPRÜ HAZIR: " + event.origin;
-
-    while (adminRpcQueue.length) {
-      const queued = adminRpcQueue.shift();
-
-      adminBridgeFrame.contentWindow.postMessage(
-        queued.message,
-        ADMIN_BRIDGE_ORIGIN
-      );
-    }
-
+function adminApiJsonp(action, params, handlers) {
+  const id = "adminCb_" + Date.now() + "_" + (++adminApiCounter);
+  const callbackName = id.replace(/[^A-Za-z0-9_$]/g, "");
+  const query = new URLSearchParams(Object.assign({func:"ADMIN_API", action:action, callback:callbackName, _:String(Date.now())}, params || {}));
+  const url = ADMIN_API_URL + "?" + query.toString();
+  if (url.length > 7000) {
+    if (handlers && handlers.failure) handlers.failure({message:"İstek boyutu API bağlantısının GET sınırını aşıyor. Görseli URL bağlantısı olarak ekleyin."});
     return;
   }
+  const script = document.createElement("script");
+  let finished = false;
+  const finish = function(ok, value) {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    script.onerror = null;
+    if (script.parentNode) script.parentNode.removeChild(script);
+    try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+    if (ok) { if (handlers && handlers.success) handlers.success(value); }
+    else if (handlers && handlers.failure) handlers.failure({message:String(value || "API bağlantı hatası.")});
+  };
+  window[callbackName] = function(data) { finish(true, data); };
+  script.onerror = function() { finish(false, "Apps Script API yanıtı alınamadı. API dağıtımını ve ADMIN_API doGet yönlendirmesini kontrol edin."); };
+  const timer = setTimeout(function() { finish(false, "Apps Script API zaman aşımına uğradı."); }, 35000);
+  script.src = url;
+  document.head.appendChild(script);
+}
 
-  if (
-    event.data.type !== "admin-rpc-result" ||
-    !ADMIN_BRIDGE_ORIGIN ||
-    event.origin !== ADMIN_BRIDGE_ORIGIN
-  ) return;
-
-  const pending = adminRpcPending.get(event.data.id);
-  if (!pending) return;
-
-  adminRpcPending.delete(event.data.id);
-
-  if (event.data.ok) {
-    if (pending.success) {
-      pending.success(event.data.result);
-    }
-  } else {
-    if (pending.failure) {
-      pending.failure({
-        message: event.data.error || "Sunucu bağlantı hatası."
+function adminApiLogin(password, handlers) {
+  adminApiJsonp("challenge", {}, {
+    success:function(challenge) {
+      if (!challenge || !challenge.success || !challenge.nonce) {
+        if (handlers.failure) handlers.failure({message:(challenge && challenge.message) || "Giriş doğrulaması başlatılamadı."});
+        return;
+      }
+      if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+        if (handlers.failure) handlers.failure({message:"Bu tarayıcı güvenli şifre doğrulamasını desteklemiyor. HTTPS üzerinden güncel Chrome kullanın."});
+        return;
+      }
+      const bytes = new TextEncoder().encode(String(password) + "|" + challenge.nonce);
+      crypto.subtle.digest("SHA-256", bytes).then(function(hash) {
+        const proof = Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+        adminApiJsonp("login", {nonce:challenge.nonce, proof:proof}, handlers);
+      }).catch(function(err) {
+        if (handlers.failure) handlers.failure({message:"Şifre doğrulaması yapılamadı: " + (err.message || err)});
       });
-    }
-  }
-});
-
-// Iframe'in yüklenme durumunu da görünür yap.
-adminBridgeFrame.addEventListener("load", function() {
-  document.getElementById("hata").textContent =
-    "IFRAME YÜKLENDİ. Köprü mesajı bekleniyor...";
-});
-
-adminBridgeFrame.addEventListener("error", function() {
-  document.getElementById("hata").textContent =
-    "IFRAME YÜKLENEMEDİ.";
-});
-
+    },
+    failure:handlers && handlers.failure
+  });
+}
 
 function adminRpc(method, args, handlers) {
-  if (!ADMIN_BRIDGE_URL || ADMIN_BRIDGE_URL.includes("WEB_APP_DEPLOYMENT_ID")) {
-    const err = {message:"Önce admin.html içindeki ADMIN_BRIDGE_URL alanına Apps Script Web App adresini ekleyin."};
-    if (handlers.failure) handlers.failure(err);
-    else console.error(err.message);
+  if (method === "adminGirisKontrol") {
+    adminApiLogin(args[0], handlers);
     return;
   }
-  const id = "rpc_" + (++adminRpcCounter) + "_" + Date.now();
-  adminRpcPending.set(id, handlers);
-  const message = {type:"admin-rpc",id,method,args};
-  if (adminBridgeReady && ADMIN_BRIDGE_ORIGIN) {
-    adminBridgeFrame.contentWindow.postMessage(message, ADMIN_BRIDGE_ORIGIN);
-  } else {
-    adminRpcQueue.push({message:message});
-  }
-  setTimeout(function() {
-    const pending = adminRpcPending.get(id);
-    if (!pending) return;
-    adminRpcPending.delete(id);
-    if (pending.failure) pending.failure({message:"Apps Script bağlantısı zaman aşımına uğradı. Web App dağıtımını ve köprü adresini kontrol edin."});
-  }, 30000);
+  adminApiJsonp("call", {
+    method:method,
+    args:JSON.stringify(args || [])
+  }, handlers);
 }
 
+/* Mevcut ekran kodunun callback düzenini bozmadan doğrudan API'ye yönlendirir. */
 function makeAdminRunner(handlers) {
   return new Proxy({}, {
     get:function(_target, property) {
@@ -704,9 +636,9 @@ function girisYap() {
       buton.disabled = false;
       buton.textContent = "GİRİŞ YAP";
       hata.textContent =
-        "Sunucudan 10 saniyedir cevap gelmiyor. Google Apps Script bağlantısını kontrol etmeliyiz.";
+        "Sunucudan 40 saniyedir cevap gelmiyor. Apps Script API dağıtımını ve yönlendirmeyi kontrol edin.";
     }
-  }, 10000);
+  }, 40000);
 
   try {
     if (typeof google === "undefined" ||
@@ -882,9 +814,9 @@ function uyeKaydet() {
   };
 
   if (yeni.uyelikDurum !== "SÜRESİZ" &&
-      yeni.uyelikBitis &&
-      yeni.uyelikBaslangic &&
-      yeni.uyelikBitis < yeni.uyelikBaslangic) {
+      yeni.bitis &&
+      yeni.baslangic &&
+      yeni.bitis < yeni.baslangic) {
     document.getElementById("uyeMesaj").textContent =
       "Bitiş tarihi başlangıç tarihinden önce olamaz.";
     return;
@@ -1243,6 +1175,8 @@ function mesajOnizleme() {
       alert("Görsel boyutu 5 MB'dan küçük olmalı.");
       return;
     }
+    alert("Doğrudan API bağlantısında bilgisayardan görsel yükleme desteklenmiyor. Görsel bağlantısı (HTTPS URL) seçeneğini kullanın.");
+    return;
   }
 
   const hedefMetni = hedef === "TEK"
@@ -1327,6 +1261,8 @@ function mesajGonder() {
       alert("Görsel boyutu 5 MB'dan küçük olmalı.");
       return;
     }
+    alert("Doğrudan API bağlantısında bilgisayardan görsel yükleme desteklenmiyor. Görsel bağlantısı (HTTPS URL) seçeneğini kullanın.");
+    return;
 
     const okuyucu = new FileReader();
 
