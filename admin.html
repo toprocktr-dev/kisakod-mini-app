@@ -484,6 +484,8 @@ window.addEventListener("message", function(event) {
         !(event.origin.startsWith("https://") && event.origin.endsWith(".googleusercontent.com"))) return;
     ADMIN_BRIDGE_ORIGIN = event.origin;
     adminBridgeReady = true;
+    document.getElementById("hata").textContent =
+  "KÖPRÜ HAZIR: " + event.origin;
     while (adminRpcQueue.length) {
       const queued = adminRpcQueue.shift();
       adminBridgeFrame.contentWindow.postMessage(queued.message, ADMIN_BRIDGE_ORIGIN);
