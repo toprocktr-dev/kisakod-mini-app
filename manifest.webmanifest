@@ -1,0 +1,14 @@
+
+  "id": "./pwa-home.html",
+  "name": "KısaKod PLUS",
+  "short_name": "KısaKod",
+  "description": "KısaKod PLUS mağaza uygulamaları",
+  "start_url": "./pwa-login.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#1267d6",
+  "icons": [
+    { "src": "./pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
