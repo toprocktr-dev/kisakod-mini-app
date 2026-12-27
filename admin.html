@@ -536,6 +536,70 @@ function makeAdminRunner(handlers) {
     }
   });
 }
+
+/* Yalnızca büyük görsel içeren mesajlar için POST taşıyıcısı.
+   Diğer panel işlemleri mevcut JSONP/GET düzenini aynen kullanır. */
+function adminApiPostMesaj(token, veri, handlers) {
+  const requestId = "adminPost_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+  const iframeName = "adminPostFrame_" + requestId.replace(/[^A-Za-z0-9_]/g, "");
+  const iframe = document.createElement("iframe");
+  iframe.name = iframeName;
+  iframe.style.display = "none";
+  iframe.setAttribute("aria-hidden", "true");
+
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = ADMIN_API_URL + "?func=ADMIN_API_POST";
+  form.target = iframeName;
+  form.enctype = "application/x-www-form-urlencoded";
+  form.style.display = "none";
+
+  function alanEkle(name, value) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value == null ? "" : String(value);
+    form.appendChild(input);
+  }
+
+  alanEkle("requestId", requestId);
+  alanEkle("token", token);
+  alanEkle("veri", JSON.stringify(veri));
+
+  let tamamlandi = false;
+  let timer = null;
+  function temizle() {
+    if (timer) clearTimeout(timer);
+    window.removeEventListener("message", mesajDinle);
+    if (form.parentNode) form.parentNode.removeChild(form);
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+  }
+  function bitir(ok, value) {
+    if (tamamlandi) return;
+    tamamlandi = true;
+    temizle();
+    if (ok) {
+      if (handlers && handlers.success) handlers.success(value);
+    } else if (handlers && handlers.failure) {
+      handlers.failure({message:String(value || "Görsel gönderim bağlantısı başarısız.")});
+    }
+  }
+  function mesajDinle(event) {
+    if (event.source !== iframe.contentWindow) return;
+    const data = event.data;
+    if (!data || data.channel !== "KISAKOD_ADMIN_POST" || data.requestId !== requestId) return;
+    if (data.result && data.result.success) bitir(true, data.result);
+    else bitir(true, data.result || {success:false, message:"Sunucudan geçersiz yanıt alındı."});
+  }
+
+  window.addEventListener("message", mesajDinle);
+  document.body.appendChild(iframe);
+  document.body.appendChild(form);
+  timer = setTimeout(function() {
+    bitir(false, "Görsel gönderim isteği zaman aşımına uğradı. Apps Script POST yönlendirmesini ve dağıtımı kontrol edin.");
+  }, 90000);
+  form.submit();
+}
 window.google = window.google || {};
 window.google.script = window.google.script || {};
 Object.defineProperty(window.google.script, "run", {get:function(){return makeAdminRunner({});}});
@@ -1212,8 +1276,8 @@ function mesajGonder() {
     buton.textContent = "İŞLENİYOR...";
     sonucAlani.textContent = "Mesaj kuyruğa ekleniyor...";
 
-    google.script.run
-      .withSuccessHandler(function(cevap) {
+    const handlers = {
+      success:function(cevap) {
         buton.disabled = false;
         buton.textContent = "GÖNDERİMİ BAŞLAT";
 
@@ -1225,18 +1289,28 @@ function mesajGonder() {
 
         sonucAlani.textContent =
           "İşlem kuyruğa eklendi. Hedef kişi sayısı: " +
-          (cevap.targetCount || 0) +
-          " | İş ID: " + (cevap.jobId || "-");
+          (cevap.hedefSayisi || cevap.targetCount || 0) +
+          " | İş ID: " + (cevap.isId || cevap.jobId || "-");
 
         mesajOnayIptal();
-      })
-      .withFailureHandler(function(err) {
+      },
+      failure:function(err) {
         buton.disabled = false;
         buton.textContent = "GÖNDERİMİ BAŞLAT";
         sonucAlani.textContent =
-          "Bağlantı hatası: " + (err.message || err);
-      })
-      .adminMesajGonderimIste(adminOturum, veri);
+          "Bağlantı hatası: " + ((err && err.message) || err);
+      }
+    };
+
+    // Base64 görsel URL'ye eklenmez; yalnızca bu işlem POST ile taşınır.
+    if (veri.gorselTuru === "BASE64") {
+      adminApiPostMesaj(adminOturum, veri, handlers);
+    } else {
+      google.script.run
+        .withSuccessHandler(handlers.success)
+        .withFailureHandler(handlers.failure)
+        .adminMesajGonderimIste(adminOturum, veri);
+    }
   }
 
   if (veri.gorselTuru === "URL") {
