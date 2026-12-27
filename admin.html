@@ -270,7 +270,7 @@ GİRİŞ YAP
   <select id="mesajGorselTuru" onchange="mesajGorselDegisti()">
     <option value="YOK">Görselsiz</option>
     <option value="URL">Görsel bağlantısı</option>
-    <option value="BASE64" disabled>Bilgisayardan görsel yükle (doğrudan API ile desteklenmiyor)</option>
+    <option value="BASE64">Bilgisayardan görsel yükle</option>
   </select>
 
   <div id="mesajUrlAlani" style="display:none">
@@ -1175,8 +1175,6 @@ function mesajOnizleme() {
       alert("Görsel boyutu 5 MB'dan küçük olmalı.");
       return;
     }
-    alert("Doğrudan API bağlantısında bilgisayardan görsel yükleme desteklenmiyor. Görsel bağlantısı (HTTPS URL) seçeneğini kullanın.");
-    return;
   }
 
   const hedefMetni = hedef === "TEK"
@@ -1261,9 +1259,6 @@ function mesajGonder() {
       alert("Görsel boyutu 5 MB'dan küçük olmalı.");
       return;
     }
-    alert("Doğrudan API bağlantısında bilgisayardan görsel yükleme desteklenmiyor. Görsel bağlantısı (HTTPS URL) seçeneğini kullanın.");
-    return;
-
     const okuyucu = new FileReader();
 
     okuyucu.onload = function(e) {
