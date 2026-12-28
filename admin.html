@@ -562,6 +562,9 @@ function adminApiPostMesaj(token, veri, handlers) {
     form.appendChild(input);
   }
 
+  // Apps Script yönlendirmesinde URL sorgu parametresi kaybolabileceği için
+  // işlem adını POST gövdesinde de gönderiyoruz.
+  alanEkle("func", "ADMIN_API_POST");
   alanEkle("requestId", requestId);
   alanEkle("token", token);
   alanEkle("veri", JSON.stringify(veri));
