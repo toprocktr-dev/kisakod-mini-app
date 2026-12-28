@@ -651,7 +651,7 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 #magaza-gorsel-modal .magaza-gorsel-baslik{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#172b3a;color:#fff}
 #magaza-gorsel-modal .magaza-gorsel-baslik button{border:0;background:transparent;color:#fff;font-size:22px;padding:4px 8px}
 #magaza-gorsel-modal .magaza-gorsel-onizleme{flex:1;min-height:0;overflow:auto;background:#e9edf0;text-align:center;padding:8px}
-#magaza-gorsel-modal .magaza-gorsel-onizleme img{display:block;width:100%;height:auto;margin:0 auto;object-fit:contain}
+#magaza-gorsel-modal .magaza-gorsel-onizleme img{display:block;width:100%;height:auto;margin:0 auto;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #magaza-gorsel-modal .magaza-gorsel-onizleme img.buyuk{width:auto;max-width:none;max-height:none}
 #magaza-gorsel-modal .magaza-gorsel-islemler{display:flex;gap:10px;padding:12px}
 #magaza-gorsel-modal .magaza-gorsel-islemler button{flex:1;min-height:46px;border:0;border-radius:7px;background:#16834b;color:#fff;font-weight:800;font-size:13px}
@@ -1058,17 +1058,30 @@ function magazaGorselPenceresiAc(canvas, dosyaAdi, baslik) {
             <button type="button" id="magaza-gorsel-indir">⬇ RESMİ İNDİR</button>
             <button type="button" id="magaza-gorsel-paylas">↗ PAYLAŞ</button>
           </div>
-          <div class="magaza-gorsel-bilgi">Görseli büyütmek için üzerine dokunabilirsiniz.</div>
+          <div class="magaza-gorsel-bilgi">İndirme desteklenmezse görsele basılı tutup “Resmi indir / Görseli kaydet” seçeneğini kullanın. Büyütmek için dokunun.</div>
         </div>`;
       document.body.appendChild(modal);
       document.getElementById("magaza-gorsel-kapat").addEventListener("click", function(){ modal.style.display="none"; });
       modal.addEventListener("click", function(e){ if(e.target===modal) modal.style.display="none"; });
       document.getElementById("magaza-gorsel-indir").addEventListener("click", function(){
         if (!magazaGorselUrl) return;
-        const a=document.createElement("a");
-        a.href=magazaGorselUrl;
-        a.download=modal.dataset.filename || "Magaza_Defteri.png";
-        document.body.appendChild(a); a.click(); a.remove();
+        const dosyaAdi=modal.dataset.filename || "Magaza_Defteri.png";
+        try {
+          const a=document.createElement("a");
+          a.href=magazaGorselUrl;
+          a.download=dosyaAdi;
+          a.rel="noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          // Telegram WebView indirme bağlantısını yok sayarsa görseli tek başına aç.
+          setTimeout(function(){
+            alert("İndirme başlamadıysa görselin üzerine basılı tutup ‘Resmi indir’ veya ‘Görseli kaydet’ seçeneğini kullanın.");
+          }, 700);
+        } catch(err) {
+          window.open(magazaGorselUrl, "_blank");
+          alert("Görsel açıldı. Üzerine basılı tutarak telefonunuza kaydedebilirsiniz.");
+        }
       });
       document.getElementById("magaza-gorsel-paylas").addEventListener("click", async function(){
         if (!magazaGorselUrl) return;
@@ -1078,11 +1091,17 @@ function magazaGorselPenceresiAc(canvas, dosyaAdi, baslik) {
           const file=new File([blob], modal.dataset.filename || "Magaza_Defteri.png", {type:"image/png"});
           if (navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))) {
             await navigator.share({files:[file], title:document.getElementById("magaza-gorsel-baslik").textContent});
-          } else {
-            alert("Bu cihazda doğrudan paylaşım desteklenmiyor. RESMİ İNDİR seçeneğini kullanabilirsiniz.");
+            return;
           }
         } catch(err) {
-          if (!err || err.name !== "AbortError") alert("Paylaşım açılamadı. Resmi indirmeyi deneyebilirsiniz.");
+          if (err && err.name === "AbortError") return;
+        }
+        // Telegram Android WebView dosya paylaşımını desteklemiyorsa görseli ayrı aç; uzun basma ile kaydedilebilir.
+        const yeniPencere=window.open(magazaGorselUrl, "_blank");
+        if (!yeniPencere) {
+          alert("Bu Telegram sürümünde paylaşım açılamadı. Görselin üzerine basılı tutup ‘Resmi indir’ seçeneğini kullanabilirsiniz.");
+        } else {
+          alert("Görsel açıldı. Paylaşmak veya kaydetmek için görselin üzerine basılı tutun.");
         }
       });
       document.getElementById("magaza-gorsel-img").addEventListener("click", function(){
@@ -1105,9 +1124,13 @@ async function magazaBolumunuGorseleCevir(hedef, dosyaAdi, baslik) {
     return;
   }
   try {
-    const genislik=Math.max(1200, kaynak.scrollWidth || kaynak.getBoundingClientRect().width || 1200);
+    // Kaydırılabilir kapsayıcının değil, tablonun gerçek toplam genişliğini esas al.
+    const tablolar=Array.from(kaynak.querySelectorAll("table"));
+    const tabloGenisligi=tablolar.reduce((m,t)=>Math.max(m,t.scrollWidth||0,t.offsetWidth||0,t.getBoundingClientRect().width||0),0);
+    const genislik=Math.ceil(Math.max(1200,kaynak.scrollWidth||0,kaynak.offsetWidth||0,tabloGenisligi));
     const worker=html2pdf().set({
       margin:0,
+      image:{type:"png",quality:1},
       html2canvas:{
         scale:2,
         useCORS:true,
@@ -1121,24 +1144,36 @@ async function magazaBolumunuGorseleCevir(hedef, dosyaAdi, baslik) {
           alan.style.display="block";
           alan.style.visibility="visible";
           alan.style.position="static";
+          alan.style.boxSizing="border-box";
           alan.style.width=genislik+"px";
+          alan.style.minWidth=genislik+"px";
           alan.style.maxWidth="none";
+          alan.style.height="auto";
+          alan.style.maxHeight="none";
           alan.style.overflow="visible";
-          alan.style.background="#ffffff";
+          alan.style.backgroundColor="#ffffff";
           alan.querySelectorAll(".table-scroll, .tablo-alan").forEach(function(el){
+            el.style.display="block";
             el.style.overflow="visible";
-            el.style.width="100%";
+            el.style.width="max-content";
+            el.style.minWidth="max-content";
             el.style.maxWidth="none";
+            el.style.height="auto";
+            el.style.maxHeight="none";
           });
           alan.querySelectorAll("table").forEach(function(tablo){
-            tablo.style.width="100%";
-            tablo.style.minWidth="0";
+            tablo.style.display="table";
+            tablo.style.width="max-content";
+            tablo.style.minWidth="max-content";
             tablo.style.maxWidth="none";
+            tablo.style.tableLayout="auto";
+            tablo.style.overflow="visible";
           });
-          alan.querySelectorAll("input, textarea, select").forEach(function(el){
+          alan.querySelectorAll("input, textarea").forEach(function(el){
             if(el.tagName==="INPUT" || el.tagName==="TEXTAREA") el.setAttribute("value",el.value);
-            el.style.color="#111111";
-            el.style.backgroundColor="#ffffff";
+            // Renkleri sıfırlama; hücrelerin orijinal CSS arka planları korunsun.
+            el.style.removeProperty("color");
+            el.style.removeProperty("background-color");
           });
           alan.querySelectorAll(".print-action, .hint, .paylas-alani").forEach(function(el){el.remove();});
         }
@@ -1146,7 +1181,7 @@ async function magazaBolumunuGorseleCevir(hedef, dosyaAdi, baslik) {
     }).from(kaynak).toCanvas();
     const canvas=await worker.get("canvas");
     if(!canvas || !canvas.width || !canvas.height) throw new Error("Boş görsel oluşturuldu");
-    magazaGorselPenceresiAc(canvas, dosyaAdi, baslik);
+    magazaGorselPenceresiAc(canvas,dosyaAdi,baslik);
   } catch(hata) {
     console.error("Tablo görseli oluşturma hatası:",hata);
     alert("Tablo görseli oluşturulamadı. Sayfayı yenileyip tekrar deneyin.");
