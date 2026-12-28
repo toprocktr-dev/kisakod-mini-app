@@ -1049,7 +1049,7 @@ function magazaPdfKlonuHazirla(hedef) {
 
   const kok = document.createElement("div");
   kok.className = "magaza-pdf-export";
-  kok.style.cssText = `position:fixed;left:-12000px;top:0;width:${tabloGenisligi}px;max-width:none;margin:0;padding:0;box-sizing:border-box;background:#fff;color:#111;z-index:-1;`;
+  kok.style.cssText = `position:fixed;left:0;top:0;width:${tabloGenisligi}px;max-width:none;margin:0;padding:0;box-sizing:border-box;background:#fff;color:#111;z-index:2147483000;pointer-events:none;visibility:visible;`;// html2canvas görünür DOM ister; ekran dışına taşımak boş PDF üretebilir.
 
   if (hedef.indexOf("balance-page") !== -1) kok.id = "balance-page";
   else if (hedef === "#electric") kok.id = "electric";
@@ -1153,7 +1153,11 @@ async function magazaBolumunuPdfyeAktar(hedef, dosyaAdi, baslik) {
         backgroundColor: "#ffffff",
         scrollX: 0,
         scrollY: 0,
-        windowWidth: klon.width,
+        windowWidth: Math.max(klon.width, document.documentElement.clientWidth),
+        width: klon.width,
+        height: klon.root.scrollHeight,
+        x: 0,
+        y: 0,
         logging: false
       },
       jsPDF: { unit: "mm", format: "a4", orientation: "landscape", compress: true },
@@ -1640,15 +1644,15 @@ tabloOlustur();
   <div class="version-info">
     Mağaza Defteri
     <br>
-    Sürüm <strong>4.1.2</strong>
-    · Güncelleme: 27.11.2026
+    Sürüm <strong>4.1.3</strong>
+    · Güncelleme: 29.12.2026
     <br>
     <button onclick="document.getElementById('versionNotes').classList.toggle('active')">
         SÜRÜM YENİLİKLERİ
     </button>
 
     <div id="versionNotes" class="version-notes">
-        <strong>Mağaza Defteri v4.1.2</strong>
+        <strong>Mağaza Defteri v4.1.3</strong>
         <ul>
             <li>Mağaza Defteri bölümleri güncellendi.</li>
             <li>Kayıt ve hafıza sistemi iyileştirildi.</li>
