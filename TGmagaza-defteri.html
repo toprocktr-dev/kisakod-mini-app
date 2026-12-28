@@ -749,7 +749,7 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 <p class="hint">Sayaç okuma değerlerini girin. Günlük tüketim ve oranlar Excel cetvelindeki formüllere göre otomatik hesaplanır. Kayıtlar seçilen yıl ve aya göre otomatik saklanır.</p>
 </div>
 <div class="print-action electric-print-button">
- <button type="button" onclick="elektrikSayfasiniYazdir()">🖨️ TABLOYU YAZDIR</button>
+ <button type="button" onclick="elektrikSayfasiniYazdir()">📄 PDF OLARAK DIŞA AKTAR</button>
 </div>
 </section>
 <section id="cashier" class="page">
@@ -773,7 +773,7 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 <div class="stat"><small>NEGATİF FARKLAR</small><strong id="negativeTotal">0,00</strong></div>
 <div class="stat"><small>GENEL NET TOPLAM</small><strong id="netTotal">0,00</strong></div>
 </div>
-<div class="print-action"><button type="button" onclick="kasiyerSayfasiniYazdir()">🖨️ TABLOYU YAZDIR</button></div>
+<div class="print-action"><button type="button" onclick="kasiyerSayfasiniYazdir()">📄 PDF OLARAK DIŞA AKTAR</button></div>
 </div>
 </section>
 <section id="fire" class="page"><div class="panel placeholder"><div class="symbol">🔥</div><strong>FİRE GİRİŞİ</strong><p>Bu sayfa sonraki aşamada hazırlanacak.</p></div></section>
@@ -877,8 +877,8 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 </table>
 </div>
 <div class="paylas-alani">
- <button type="button" onclick="bilancoPaylas()">🖨️ TABLOYU YAZDIR</button>
- <div class="paylas-not">Yalnızca bilanço tablosunun tamamı yazdırılır. Yazdırma penceresinden PDF olarak kaydedebilirsiniz.</div>
+ <button type="button" onclick="bilancoPaylas()">📄 PDF OLARAK DIŞA AKTAR</button>
+ <div class="paylas-not">Bilanço tablosu mevcut görünümü ve hücre renkleri korunarak PDF olarak açılır.</div>
 </div>
 
 <div id="durum"></div>
@@ -1032,168 +1032,164 @@ function parseTR(v){if(v===null||v===undefined||String(v).trim()==='')return nul
 function formatTR(n,d=2){return n===null||!Number.isFinite(n)?'':n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function safeInput(v){return v===null||v===undefined?'':String(v)}
 function restrictComma(el){el.addEventListener('input',()=>{let v=el.value.replace(/\./g,',').replace(/[^\d,-]/g,'');let minus=v.startsWith('-')?'-':'';v=v.replace(/-/g,'');let parts=v.split(',');el.value=minus+parts.shift()+(parts.length?','+parts.join('').slice(0,6):'');});}
-/* TABLOLARI TELEFONDA GÖRÜNTÜLEME VE PNG OLARAK İNDİRME */
-let magazaGorselUrl = null;
+/* TABLOLARI ORİJİNAL SÜTUN GENİŞLİKLERİYLE PDF OLARAK DIŞA AKTAR */
+let magazaPdfUrl = null;
 
-function magazaGorselPenceresiAc(canvas, dosyaAdi, baslik) {
-  if (magazaGorselUrl) URL.revokeObjectURL(magazaGorselUrl);
-  canvas.toBlob(function(blob) {
-    if (!blob) {
-      alert("Görsel dosyası oluşturulamadı. Lütfen tekrar deneyin.");
-      return;
+function magazaPdfKlonuHazirla(hedef) {
+  const kaynak = document.querySelector(hedef);
+  if (!kaynak) throw new Error("PDF'ye aktarılacak bölüm bulunamadı.");
+
+  const tablo = kaynak.matches("table") ? kaynak : kaynak.querySelector("table");
+  if (!tablo) throw new Error("Bölümün içinde tablo bulunamadı.");
+
+  // Görünen mobil pencerenin değil, asıl tablonun CSS ile belirlenmiş genişliğini kullan.
+  const tabloGenisligi = Math.ceil(
+    tablo.offsetWidth || tablo.scrollWidth || tablo.getBoundingClientRect().width
+  );
+  if (!tabloGenisligi) throw new Error("Tablo genişliği okunamadı.");
+
+  const kok = document.createElement("div");
+  kok.className = "magaza-pdf-export";
+  kok.style.cssText = `position:fixed;left:-12000px;top:0;width:${tabloGenisligi}px;max-width:none;margin:0;padding:0;box-sizing:border-box;background:#fff;color:#111;z-index:-1;`;
+
+  // Bilanço CSS kurallarının aynen uygulanabilmesi için özgün kapsayıcı kimliğini koru.
+  if (hedef.indexOf("balance-page") !== -1) kok.id = "balance-page";
+  else if (hedef === "#electric") kok.id = "electric";
+  else if (hedef === "#cashier") kok.id = "cashier";
+
+  const icerik = kaynak.cloneNode(true);
+  icerik.style.setProperty("display", "block", "important");
+  icerik.style.setProperty("position", "static", "important");
+  icerik.style.setProperty("width", tabloGenisligi + "px", "important");
+  icerik.style.setProperty("min-width", tabloGenisligi + "px", "important");
+  icerik.style.setProperty("max-width", "none", "important");
+  icerik.style.setProperty("height", "auto", "important");
+  icerik.style.setProperty("max-height", "none", "important");
+  icerik.style.setProperty("overflow", "visible", "important");
+  icerik.style.setProperty("margin", "0", "important");
+  icerik.style.setProperty("padding", "0", "important");
+  icerik.style.setProperty("background", "#fff", "important");
+
+  // Kaydırma alanını aç; tabloyu max-content yapma. Bu, hücrelerin gereksiz büyümesini önler.
+  icerik.querySelectorAll(".table-scroll, .tablo-alan").forEach(function(el) {
+    el.style.setProperty("display", "block", "important");
+    el.style.setProperty("width", tabloGenisligi + "px", "important");
+    el.style.setProperty("min-width", tabloGenisligi + "px", "important");
+    el.style.setProperty("max-width", "none", "important");
+    el.style.setProperty("height", "auto", "important");
+    el.style.setProperty("max-height", "none", "important");
+    el.style.setProperty("overflow", "visible", "important");
+    el.style.setProperty("margin", "0", "important");
+    el.style.setProperty("padding", "0", "important");
+  });
+
+  icerik.querySelectorAll("table").forEach(function(t) {
+    const w = Math.ceil(t.offsetWidth || t.scrollWidth || tabloGenisligi);
+    t.style.setProperty("display", "table", "important");
+    t.style.setProperty("width", w + "px", "important");
+    t.style.setProperty("min-width", w + "px", "important");
+    t.style.setProperty("max-width", "none", "important");
+    t.style.setProperty("table-layout", "fixed", "important");
+    t.style.setProperty("border-collapse", "collapse", "important");
+    t.style.setProperty("margin", "0", "important");
+  });
+
+  // Form alanlarının ekrandaki değerlerini PDF kopyasına aktar.
+  const kaynakAlanlar = kaynak.querySelectorAll("input, textarea, select");
+  const kopyaAlanlar = icerik.querySelectorAll("input, textarea, select");
+  kaynakAlanlar.forEach(function(el, i) {
+    const k = kopyaAlanlar[i];
+    if (!k) return;
+    if (el.tagName === "SELECT") {
+      k.value = el.value;
+      Array.from(k.options).forEach(function(opt) {
+        if (opt.value === el.value) opt.setAttribute("selected", "selected");
+        else opt.removeAttribute("selected");
+      });
+    } else {
+      k.value = el.value;
+      k.setAttribute("value", el.value);
+      if (el.tagName === "TEXTAREA") k.textContent = el.value;
     }
-    magazaGorselUrl = URL.createObjectURL(blob);
-    let modal = document.getElementById("magaza-gorsel-modal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "magaza-gorsel-modal";
-      modal.innerHTML = `
-        <div class="magaza-gorsel-kart">
-          <div class="magaza-gorsel-baslik">
-            <strong id="magaza-gorsel-baslik"></strong>
-            <button type="button" id="magaza-gorsel-kapat" aria-label="Kapat">✕</button>
-          </div>
-          <div class="magaza-gorsel-onizleme"><img id="magaza-gorsel-img" alt="Tablo görseli"></div>
-          <div class="magaza-gorsel-islemler">
-            <button type="button" id="magaza-gorsel-indir">⬇ RESMİ İNDİR</button>
-            <button type="button" id="magaza-gorsel-paylas">↗ PAYLAŞ</button>
-          </div>
-          <div class="magaza-gorsel-bilgi">İndirme desteklenmezse görsele basılı tutup “Resmi indir / Görseli kaydet” seçeneğini kullanın. Büyütmek için dokunun.</div>
-        </div>`;
-      document.body.appendChild(modal);
-      document.getElementById("magaza-gorsel-kapat").addEventListener("click", function(){ modal.style.display="none"; });
-      modal.addEventListener("click", function(e){ if(e.target===modal) modal.style.display="none"; });
-      document.getElementById("magaza-gorsel-indir").addEventListener("click", function(){
-        if (!magazaGorselUrl) return;
-        const dosyaAdi=modal.dataset.filename || "Magaza_Defteri.png";
-        try {
-          const a=document.createElement("a");
-          a.href=magazaGorselUrl;
-          a.download=dosyaAdi;
-          a.rel="noopener";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          // Telegram WebView indirme bağlantısını yok sayarsa görseli tek başına aç.
-          setTimeout(function(){
-            alert("İndirme başlamadıysa görselin üzerine basılı tutup ‘Resmi indir’ veya ‘Görseli kaydet’ seçeneğini kullanın.");
-          }, 700);
-        } catch(err) {
-          window.open(magazaGorselUrl, "_blank");
-          alert("Görsel açıldı. Üzerine basılı tutarak telefonunuza kaydedebilirsiniz.");
-        }
-      });
-      document.getElementById("magaza-gorsel-paylas").addEventListener("click", async function(){
-        if (!magazaGorselUrl) return;
-        try {
-          const response=await fetch(magazaGorselUrl);
-          const blob=await response.blob();
-          const file=new File([blob], modal.dataset.filename || "Magaza_Defteri.png", {type:"image/png"});
-          if (navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))) {
-            await navigator.share({files:[file], title:document.getElementById("magaza-gorsel-baslik").textContent});
-            return;
-          }
-        } catch(err) {
-          if (err && err.name === "AbortError") return;
-        }
-        // Telegram Android WebView dosya paylaşımını desteklemiyorsa görseli ayrı aç; uzun basma ile kaydedilebilir.
-        const yeniPencere=window.open(magazaGorselUrl, "_blank");
-        if (!yeniPencere) {
-          alert("Bu Telegram sürümünde paylaşım açılamadı. Görselin üzerine basılı tutup ‘Resmi indir’ seçeneğini kullanabilirsiniz.");
-        } else {
-          alert("Görsel açıldı. Paylaşmak veya kaydetmek için görselin üzerine basılı tutun.");
-        }
-      });
-      document.getElementById("magaza-gorsel-img").addEventListener("click", function(){
-        this.classList.toggle("buyuk");
-      });
-    }
-    modal.dataset.filename=dosyaAdi;
-    document.getElementById("magaza-gorsel-baslik").textContent=baslik;
-    document.getElementById("magaza-gorsel-img").src=magazaGorselUrl;
-    document.getElementById("magaza-gorsel-img").classList.remove("buyuk");
-    modal.style.display="flex";
-  }, "image/png");
+  });
+
+  // Yalnızca yazdırma kontrollerini ve açıklamaları çıkar; tablo verileri/renkleri korunur.
+  icerik.querySelectorAll(".print-action, .electric-print-button, .hint, .paylas-alani, .paylas-not, button").forEach(function(el) {
+    el.remove();
+  });
+  icerik.querySelectorAll(".hedef-modal, .alt-modal").forEach(function(el) { el.remove(); });
+
+  kok.appendChild(icerik);
+  document.body.appendChild(kok);
+  return { root: kok, width: tabloGenisligi };
 }
 
-async function magazaBolumunuGorseleCevir(hedef, dosyaAdi, baslik) {
-  const kaynak=document.querySelector(hedef);
-  if (!kaynak) { alert("Görsele dönüştürülecek tablo bulunamadı."); return; }
+async function magazaBolumunuPdfyeAktar(hedef, dosyaAdi, baslik) {
   if (typeof html2pdf !== "function") {
-    alert("Görsel hazırlama aracı yüklenemedi. İnternet bağlantınızı kontrol edin.");
+    alert("PDF hazırlama aracı yüklenemedi. İnternet bağlantısını kontrol edip tekrar deneyin.");
     return;
   }
+
+  // Pencereyi kullanıcı dokunuşu sırasında aç; PDF hazırlandığında bu pencereye aktar.
+  let pdfPenceresi = null;
+  try { pdfPenceresi = window.open("about:blank", "_blank"); } catch (e) {}
+
+  let klon = null;
   try {
-    // Kaydırılabilir kapsayıcının değil, tablonun gerçek toplam genişliğini esas al.
-    const tablolar=Array.from(kaynak.querySelectorAll("table"));
-    const tabloGenisligi=tablolar.reduce((m,t)=>Math.max(m,t.scrollWidth||0,t.offsetWidth||0,t.getBoundingClientRect().width||0),0);
-    const genislik=Math.ceil(Math.max(1200,kaynak.scrollWidth||0,kaynak.offsetWidth||0,tabloGenisligi));
-    const worker=html2pdf().set({
-      margin:0,
-      image:{type:"png",quality:1},
-      html2canvas:{
-        scale:2,
-        useCORS:true,
-        backgroundColor:"#ffffff",
-        scrollX:0,
-        scrollY:0,
-        windowWidth:genislik,
-        onclone:function(klon){
-          const alan=klon.querySelector(hedef);
-          if(!alan) return;
-          alan.style.display="block";
-          alan.style.visibility="visible";
-          alan.style.position="static";
-          alan.style.boxSizing="border-box";
-          alan.style.width=genislik+"px";
-          alan.style.minWidth=genislik+"px";
-          alan.style.maxWidth="none";
-          alan.style.height="auto";
-          alan.style.maxHeight="none";
-          alan.style.overflow="visible";
-          alan.style.backgroundColor="#ffffff";
-          alan.querySelectorAll(".table-scroll, .tablo-alan").forEach(function(el){
-            el.style.display="block";
-            el.style.overflow="visible";
-            el.style.width="max-content";
-            el.style.minWidth="max-content";
-            el.style.maxWidth="none";
-            el.style.height="auto";
-            el.style.maxHeight="none";
-          });
-          alan.querySelectorAll("table").forEach(function(tablo){
-            tablo.style.display="table";
-            tablo.style.width="max-content";
-            tablo.style.minWidth="max-content";
-            tablo.style.maxWidth="none";
-            tablo.style.tableLayout="auto";
-            tablo.style.overflow="visible";
-          });
-          alan.querySelectorAll("input, textarea").forEach(function(el){
-            if(el.tagName==="INPUT" || el.tagName==="TEXTAREA") el.setAttribute("value",el.value);
-            // Renkleri sıfırlama; hücrelerin orijinal CSS arka planları korunsun.
-            el.style.removeProperty("color");
-            el.style.removeProperty("background-color");
-          });
-          alan.querySelectorAll(".print-action, .hint, .paylas-alani").forEach(function(el){el.remove();});
-        }
-      }
-    }).from(kaynak).toCanvas();
-    const canvas=await worker.get("canvas");
-    if(!canvas || !canvas.width || !canvas.height) throw new Error("Boş görsel oluşturuldu");
-    magazaGorselPenceresiAc(canvas,dosyaAdi,baslik);
-  } catch(hata) {
-    console.error("Tablo görseli oluşturma hatası:",hata);
-    alert("Tablo görseli oluşturulamadı. Sayfayı yenileyip tekrar deneyin.");
+    klon = magazaPdfKlonuHazirla(hedef);
+    const secenekler = {
+      margin: [5, 5, 5, 5],
+      filename: dosyaAdi,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: klon.width,
+        logging: false
+      },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr"] }
+    };
+
+    const pdfBlob = await html2pdf().set(secenekler).from(klon.root).outputPdf("blob");
+    if (!pdfBlob || pdfBlob.size < 1000) throw new Error("PDF dosyası boş oluşturuldu.");
+
+    if (magazaPdfUrl) URL.revokeObjectURL(magazaPdfUrl);
+    magazaPdfUrl = URL.createObjectURL(pdfBlob);
+
+    if (pdfPenceresi && !pdfPenceresi.closed) {
+      pdfPenceresi.location.href = magazaPdfUrl;
+      try { pdfPenceresi.document.title = baslik; } catch (e) {}
+    } else {
+      // Pencere açılamazsa aynı PDF için doğrudan indirme bağlantısını dene.
+      const a = document.createElement("a");
+      a.href = magazaPdfUrl;
+      a.download = dosyaAdi;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      alert("PDF hazırlandı. İndirme başlamazsa Telegram menüsünden bağlantıyı harici tarayıcıda açmayı deneyin.");
+    }
+  } catch (hata) {
+    console.error("Mağaza Defteri PDF oluşturma hatası:", hata);
+    if (pdfPenceresi && !pdfPenceresi.closed) pdfPenceresi.close();
+    alert("PDF oluşturulamadı: " + (hata && hata.message ? hata.message : "Bilinmeyen hata"));
+  } finally {
+    if (klon && klon.root && klon.root.parentNode) klon.root.parentNode.removeChild(klon.root);
   }
 }
 
 function kasiyerSayfasiniYazdir() {
-  magazaBolumunuGorseleCevir("#cashier", "Kasiyer_Farklari.png", "Kasiyer Farkları");
+  magazaBolumunuPdfyeAktar("#cashier", "Kasiyer_Farklari.pdf", "Kasiyer Farkları");
 }
 
 function elektrikSayfasiniYazdir() {
-  magazaBolumunuGorseleCevir("#electric", "Elektrik_Sayac_Cetveli.png", "Elektrik Sayacı Okuma Cetveli");
+  magazaBolumunuPdfyeAktar("#electric", "Elektrik_Sayac_Cetveli.pdf", "Elektrik Sayacı Okuma Cetveli");
 }
 
 const electricBody=document.getElementById('electricBody');
@@ -1609,14 +1605,9 @@ document.querySelectorAll("input[name=personelSayisi],#sevkiyatGunleri input").f
 document.getElementById("ay").addEventListener("change",tabloOlustur);
 document.getElementById("yil").addEventListener("change",tabloOlustur);
 
-/* YALNIZCA BİLANÇO TABLOSUNU GÖRSELE DÖNÜŞTÜR */
+/* YALNIZCA BİLANÇO TABLOSUNU PDF OLARAK DIŞA AKTAR */
 function bilancoPaylas() {
-    const kaynak = document.querySelector("#balance-page .tablo-alan > table");
-    if (!kaynak) {
-        alert("Bilanço tablosu bulunamadı.");
-        return;
-    }
-    magazaBolumunuGorseleCevir("#balance-page .tablo-alan", "Bilanco_Tablosu.png", "Aylık Bilanço");
+    magazaBolumunuPdfyeAktar("#balance-page .tablo-alan", "Bilanco_Tablosu.pdf", "Aylık Bilanço");
 }
 
 
