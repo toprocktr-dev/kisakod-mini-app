@@ -585,7 +585,9 @@ function adminApiPostMesaj(token, veri, handlers) {
     }
   }
   function mesajDinle(event) {
-    if (event.source !== iframe.contentWindow) return;
+    // HtmlService yanıtı Apps Script'in sandbox iframe'i içinde çalışır.
+    // Bu nedenle event.source, formun hedef iframe'i yerine iç sandbox olabilir.
+    // Rastgele requestId eşleşmesi yanıtı ilgili isteğe bağlar.
     const data = event.data;
     if (!data || data.channel !== "KISAKOD_ADMIN_POST" || data.requestId !== requestId) return;
     if (data.result && data.result.success) bitir(true, data.result);
