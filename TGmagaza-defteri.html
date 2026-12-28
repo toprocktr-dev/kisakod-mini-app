@@ -1032,8 +1032,8 @@ function parseTR(v){if(v===null||v===undefined||String(v).trim()==='')return nul
 function formatTR(n,d=2){return n===null||!Number.isFinite(n)?'':n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function safeInput(v){return v===null||v===undefined?'':String(v)}
 function restrictComma(el){el.addEventListener('input',()=>{let v=el.value.replace(/\./g,',').replace(/[^\d,-]/g,'');let minus=v.startsWith('-')?'-':'';v=v.replace(/-/g,'');let parts=v.split(',');el.value=minus+parts.shift()+(parts.length?','+parts.join('').slice(0,6):'');});}
-/* TABLOLARI ORİJİNAL SÜTUN GENİŞLİKLERİYLE PDF OLARAK DIŞA AKTAR */
-let magazaPdfUrl = null;
+/* TABLOLARI ORİJİNAL SÜTUN GENİŞLİKLERİYLE PDF OLARAK HAZIRLA VE TELEGRAM BOTUNA GÖNDER */
+const MAGAZA_PDF_API_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 
 function magazaPdfKlonuHazirla(hedef) {
   const kaynak = document.querySelector(hedef);
@@ -1042,7 +1042,6 @@ function magazaPdfKlonuHazirla(hedef) {
   const tablo = kaynak.matches("table") ? kaynak : kaynak.querySelector("table");
   if (!tablo) throw new Error("Bölümün içinde tablo bulunamadı.");
 
-  // Görünen mobil pencerenin değil, asıl tablonun CSS ile belirlenmiş genişliğini kullan.
   const tabloGenisligi = Math.ceil(
     tablo.offsetWidth || tablo.scrollWidth || tablo.getBoundingClientRect().width
   );
@@ -1052,7 +1051,6 @@ function magazaPdfKlonuHazirla(hedef) {
   kok.className = "magaza-pdf-export";
   kok.style.cssText = `position:fixed;left:-12000px;top:0;width:${tabloGenisligi}px;max-width:none;margin:0;padding:0;box-sizing:border-box;background:#fff;color:#111;z-index:-1;`;
 
-  // Bilanço CSS kurallarının aynen uygulanabilmesi için özgün kapsayıcı kimliğini koru.
   if (hedef.indexOf("balance-page") !== -1) kok.id = "balance-page";
   else if (hedef === "#electric") kok.id = "electric";
   else if (hedef === "#cashier") kok.id = "cashier";
@@ -1070,7 +1068,6 @@ function magazaPdfKlonuHazirla(hedef) {
   icerik.style.setProperty("padding", "0", "important");
   icerik.style.setProperty("background", "#fff", "important");
 
-  // Kaydırma alanını aç; tabloyu max-content yapma. Bu, hücrelerin gereksiz büyümesini önler.
   icerik.querySelectorAll(".table-scroll, .tablo-alan").forEach(function(el) {
     el.style.setProperty("display", "block", "important");
     el.style.setProperty("width", tabloGenisligi + "px", "important");
@@ -1084,7 +1081,7 @@ function magazaPdfKlonuHazirla(hedef) {
   });
 
   icerik.querySelectorAll("table").forEach(function(t) {
-    const w = Math.ceil(t.offsetWidth || t.scrollWidth || tabloGenisligi);
+    const w = Math.ceil(tablo.offsetWidth || tablo.scrollWidth || tabloGenisligi);
     t.style.setProperty("display", "table", "important");
     t.style.setProperty("width", w + "px", "important");
     t.style.setProperty("min-width", w + "px", "important");
@@ -1094,7 +1091,6 @@ function magazaPdfKlonuHazirla(hedef) {
     t.style.setProperty("margin", "0", "important");
   });
 
-  // Form alanlarının ekrandaki değerlerini PDF kopyasına aktar.
   const kaynakAlanlar = kaynak.querySelectorAll("input, textarea, select");
   const kopyaAlanlar = icerik.querySelectorAll("input, textarea, select");
   kaynakAlanlar.forEach(function(el, i) {
@@ -1113,10 +1109,7 @@ function magazaPdfKlonuHazirla(hedef) {
     }
   });
 
-  // Yalnızca yazdırma kontrollerini ve açıklamaları çıkar; tablo verileri/renkleri korunur.
-  icerik.querySelectorAll(".print-action, .electric-print-button, .hint, .paylas-alani, .paylas-not, button").forEach(function(el) {
-    el.remove();
-  });
+  icerik.querySelectorAll(".print-action, .electric-print-button, .hint, .paylas-alani, .paylas-not, button").forEach(function(el) { el.remove(); });
   icerik.querySelectorAll(".hedef-modal, .alt-modal").forEach(function(el) { el.remove(); });
 
   kok.appendChild(icerik);
@@ -1124,22 +1117,35 @@ function magazaPdfKlonuHazirla(hedef) {
   return { root: kok, width: tabloGenisligi };
 }
 
+function magazaBlobBase64(blob) {
+  return new Promise(function(resolve, reject) {
+    const reader = new FileReader();
+    reader.onload = function() {
+      const sonuc = String(reader.result || "");
+      const virgul = sonuc.indexOf(",");
+      if (virgul < 0) return reject(new Error("PDF verisi okunamadı."));
+      resolve(sonuc.substring(virgul + 1));
+    };
+    reader.onerror = function() { reject(new Error("PDF dosyası okunurken hata oluştu.")); };
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function magazaBolumunuPdfyeAktar(hedef, dosyaAdi, baslik) {
   if (typeof html2pdf !== "function") {
     alert("PDF hazırlama aracı yüklenemedi. İnternet bağlantısını kontrol edip tekrar deneyin.");
     return;
   }
-
-  // Pencereyi kullanıcı dokunuşu sırasında aç; PDF hazırlandığında bu pencereye aktar.
-  let pdfPenceresi = null;
-  try { pdfPenceresi = window.open("about:blank", "_blank"); } catch (e) {}
+  if (!window.kisakodTelegramDogrulandi || !window.kisakodTelegramInitData) {
+    alert("Telegram kullanıcı doğrulaması bulunamadı. Mağaza Defteri'ni bot üzerinden yeniden açın.");
+    return;
+  }
 
   let klon = null;
   try {
     klon = magazaPdfKlonuHazirla(hedef);
     const secenekler = {
       margin: [5, 5, 5, 5],
-      filename: dosyaAdi,
       image: { type: "jpeg", quality: 0.98 },
       html2canvas: {
         scale: 2,
@@ -1150,35 +1156,35 @@ async function magazaBolumunuPdfyeAktar(hedef, dosyaAdi, baslik) {
         windowWidth: klon.width,
         logging: false
       },
-      jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
+      jsPDF: { unit: "mm", format: "a4", orientation: "landscape", compress: true },
       pagebreak: { mode: ["css", "legacy"], avoid: ["tr"] }
     };
 
     const pdfBlob = await html2pdf().set(secenekler).from(klon.root).outputPdf("blob");
     if (!pdfBlob || pdfBlob.size < 1000) throw new Error("PDF dosyası boş oluşturuldu.");
+    if (pdfBlob.size > 8 * 1024 * 1024) throw new Error("PDF boyutu 8 MB sınırını aşıyor. Tabloyu küçültüp tekrar deneyin.");
 
-    if (magazaPdfUrl) URL.revokeObjectURL(magazaPdfUrl);
-    magazaPdfUrl = URL.createObjectURL(pdfBlob);
+    const pdfBase64 = await magazaBlobBase64(pdfBlob);
+    const yanit = await fetch(MAGAZA_PDF_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        islem: "MAGAZA_PDF_GONDER",
+        initData: window.kisakodTelegramInitData,
+        pdfBase64: pdfBase64,
+        dosyaAdi: dosyaAdi,
+        baslik: baslik
+      })
+    });
 
-    if (pdfPenceresi && !pdfPenceresi.closed) {
-      pdfPenceresi.location.href = magazaPdfUrl;
-      try { pdfPenceresi.document.title = baslik; } catch (e) {}
-    } else {
-      // Pencere açılamazsa aynı PDF için doğrudan indirme bağlantısını dene.
-      const a = document.createElement("a");
-      a.href = magazaPdfUrl;
-      a.download = dosyaAdi;
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      alert("PDF hazırlandı. İndirme başlamazsa Telegram menüsünden bağlantıyı harici tarayıcıda açmayı deneyin.");
+    const sonuc = await yanit.json();
+    if (!yanit.ok || !sonuc || sonuc.basarili !== true) {
+      throw new Error(sonuc && (sonuc.hata || sonuc.message) ? (sonuc.hata || sonuc.message) : "PDF Telegram'a gönderilemedi.");
     }
+    alert("PDF hazırlandı ve KısaKod PLUS bot sohbetinize gönderildi. PDF'yi bot mesajından açıp indirebilirsiniz.");
   } catch (hata) {
-    console.error("Mağaza Defteri PDF oluşturma hatası:", hata);
-    if (pdfPenceresi && !pdfPenceresi.closed) pdfPenceresi.close();
-    alert("PDF oluşturulamadı: " + (hata && hata.message ? hata.message : "Bilinmeyen hata"));
+    console.error("Mağaza Defteri PDF gönderme hatası:", hata);
+    alert("PDF gönderilemedi: " + (hata && hata.message ? hata.message : "Bilinmeyen hata"));
   } finally {
     if (klon && klon.root && klon.root.parentNode) klon.root.parentNode.removeChild(klon.root);
   }
