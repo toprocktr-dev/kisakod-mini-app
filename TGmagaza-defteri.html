@@ -1115,7 +1115,31 @@ function magazaPdfKlonuHazirla(hedef) {
 
   kok.appendChild(icerik);
   document.body.appendChild(kok);
-  return { root: kok, width: tabloGenisligi };
+
+  // Klon DOM'a eklendikten sonra gerçek içerik sınırlarını ölç.
+  // scrollHeight tek başına bazı Android WebView sürümlerinde son satırları
+  // kapsam dışı bırakabildiğinden tablo ve satırların alt sınırını da hesaba kat.
+  const kokUst = kok.getBoundingClientRect().top;
+  let icerikAltSiniri = Math.max(
+    kok.scrollHeight || 0,
+    kok.offsetHeight || 0,
+    kok.getBoundingClientRect().height || 0
+  );
+  kok.querySelectorAll("table, thead, tbody, tfoot, tr").forEach(function(el) {
+    const r = el.getBoundingClientRect();
+    if (Number.isFinite(r.bottom)) {
+      icerikAltSiniri = Math.max(icerikAltSiniri, r.bottom - kokUst);
+    }
+  });
+
+  // Alt kenarlıkların ve son satırın rasterleştirme sırasında kırpılmaması için
+  // küçük bir güvenlik payı ekle; bu pay tabloyu değiştirmez.
+  const yakalamaYuksekligi = Math.ceil(icerikAltSiniri + 24);
+  kok.style.setProperty("height", yakalamaYuksekligi + "px", "important");
+  kok.style.setProperty("min-height", yakalamaYuksekligi + "px", "important");
+  kok.style.setProperty("overflow", "visible", "important");
+
+  return { root: kok, width: tabloGenisligi, height: yakalamaYuksekligi };
 }
 
 function magazaBlobBase64(blob) {
@@ -1154,10 +1178,13 @@ async function magazaBolumunuPdfyeAktar(hedef, dosyaAdi, baslik) {
         scrollX: 0,
         scrollY: 0,
         windowWidth: Math.max(klon.width, document.documentElement.clientWidth),
+        windowHeight: Math.max(klon.height + 100, window.innerHeight || 0),
         width: klon.width,
-        height: klon.root.scrollHeight,
+        height: klon.height,
         x: 0,
         y: 0,
+        scrollX: 0,
+        scrollY: 0,
         logging: false
       }
     }).from(klon.root).toCanvas();
@@ -1165,6 +1192,10 @@ async function magazaBolumunuPdfyeAktar(hedef, dosyaAdi, baslik) {
     const canvas = await worker.get("canvas");
     if (!canvas || !canvas.width || !canvas.height) {
       throw new Error("Tablo görseli oluşturulamadı.");
+    }
+    const beklenenCanvasYuksekligi = Math.ceil(klon.height * 2);
+    if (canvas.height < beklenenCanvasYuksekligi * 0.98) {
+      throw new Error("Tablonun alt kısmı görsele tam alınamadı. Lütfen tekrar deneyin.");
     }
 
     if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -1682,15 +1713,15 @@ tabloOlustur();
   <div class="version-info">
     Mağaza Defteri
     <br>
-    Sürüm <strong>4.0.4</strong>
-    · Güncelleme: 29.12.2026
+    Sürüm <strong>4.0.5</strong>
+    · Güncelleme: 30.12.2026
     <br>
     <button onclick="document.getElementById('versionNotes').classList.toggle('active')">
         SÜRÜM YENİLİKLERİ
     </button>
 
     <div id="versionNotes" class="version-notes">
-        <strong>Mağaza Defteri v4.0.4</strong>
+        <strong>Mağaza Defteri v4.0.5</strong>
         <ul>
             <li>Mağaza Defteri bölümleri güncellendi.</li>
             <li>Kayıt ve hafıza sistemi iyileştirildi.</li>
