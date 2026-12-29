@@ -747,7 +747,7 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 <tr><th rowspan="2">TARİH</th><th colspan="3">BUGÜN OKUNAN</th><th colspan="3">GÜNLÜK TÜKETİLEN</th><th>GÜNLÜK<br>REAKTİF/AKTİF</th><th>GÜNLÜK<br>KAPASİTİF/AKTİF</th></tr>
 <tr><th>AKTİF<br>180</th><th>REAKTİF<br>580</th><th>KAPASİTİF<br>880</th><th>AKTİF<br>180</th><th>REAKTİF<br>580</th><th>KAPASİTİF<br>880</th><th>ORAN</th><th>ORAN</th></tr>
 </thead><tbody id="electricBody"></tbody></table></div>
-<p class="hint">Sayaç okuma değerlerini girin. Günlük tüketim ve oranlar Excel cetvelindeki formüllere göre otomatik hesaplanır. Kayıtlar seçilen yıl ve aya göre otomatik saklanır.</p>
+<p class="hint">Sayaç okuma değerlerini girin. Günlük tüketim ve oranlar  otomatik hesaplanır. Kayıtlar seçilen yıl ve aya göre otomatik saklanır.</p>
 </div>
 <div class="print-action electric-print-button">
  <button type="button" onclick="elektrikSayfasiniYazdir()">📄 PDF OLARAK DIŞA AKTAR</button>
@@ -879,7 +879,7 @@ body:not(.tg-auth-ok)>:not(#tg-auth-overlay){display:none!important}
 </div>
 <div class="paylas-alani">
  <button type="button" onclick="bilancoPaylas()">📄 PDF OLARAK DIŞA AKTAR</button>
- <div class="paylas-not">Bilanço tablosu mevcut görünümü ve hücre renkleri korunarak PDF olarak açılır.</div>
+ 
 </div>
 
 <div id="durum"></div>
@@ -1032,7 +1032,7 @@ magazaHafizayiOku();
 function parseTR(v){if(v===null||v===undefined||String(v).trim()==='')return null;let s=String(v).trim().replace(/\s/g,'');if(!/^-?\d*(,\d*)?$/.test(s))return null;s=s.replace(',','.');const n=Number(s);return Number.isFinite(n)?n:null}
 function formatTR(n,d=2){return n===null||!Number.isFinite(n)?'':n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function safeInput(v){return v===null||v===undefined?'':String(v)}
-function restrictComma(el){el.addEventListener('input',()=>{let v=el.value.replace(/\./g,',').replace(/[^\d,-]/g,'');let minus=v.startsWith('-')?'-':'';v=v.replace(/-/g,'');let parts=v.split(',');el.value=minus+parts.shift()+(parts.length?','+parts.join('').slice(0,6):'');});}
+function restrictComma(el){el.addEventListener('input',()=>{let v=String(el.value||'').replace(/[−–—]/g,'-').replace(/\./g,',').replace(/[^\d,-]/g,'');let minus=v.trim().startsWith('-')?'-':'';v=v.replace(/-/g,'');let parts=v.split(',');let tam=parts.shift()||'';let ondalik=parts.join('').slice(0,6);el.value=minus+tam+(v.indexOf(',')!==-1?','+ondalik:'');});}
 /* TABLOLARI ORİJİNAL SÜTUN GENİŞLİKLERİYLE PDF OLARAK HAZIRLA VE TELEGRAM BOTUNA GÖNDER */
 const MAGAZA_PDF_API_URL = "https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
 
@@ -1040,12 +1040,27 @@ function magazaPdfKlonuHazirla(hedef) {
   const kaynak = document.querySelector(hedef);
   if (!kaynak) throw new Error("PDF'ye aktarılacak bölüm bulunamadı.");
 
-  const tablo = kaynak.matches("table") ? kaynak : kaynak.querySelector("table");
-  if (!tablo) throw new Error("Bölümün içinde tablo bulunamadı.");
+  // Her bölümde PDF ölçüsü için asıl veri tablosunu seç.
+  // Elektrik bölümünde ilk tablo önceki ay sayaç kutusudur; PDF ölçüsü
+  // mutlaka günlük okuma cetvelinin tamamından alınmalıdır.
+  let tablo;
+  if (hedef === "#electric") {
+    tablo = kaynak.querySelector(".electric-table");
+  } else if (hedef === "#cashier") {
+    tablo = kaynak.querySelector(".cash-table");
+  } else if (hedef === "#balance-page" || hedef.indexOf("balance-page") !== -1) {
+    tablo = kaynak.querySelector("table");
+  } else {
+    tablo = kaynak.matches("table") ? kaynak : kaynak.querySelector("table");
+  }
+  if (!tablo) throw new Error("Bölümün ana tablosu bulunamadı.");
 
-  const tabloGenisligi = Math.ceil(
-    tablo.offsetWidth || tablo.scrollWidth || tablo.getBoundingClientRect().width
-  );
+  const tabloRect = tablo.getBoundingClientRect();
+  const tabloGenisligi = Math.ceil(Math.max(
+    tablo.offsetWidth || 0,
+    tablo.scrollWidth || 0,
+    tabloRect.width || 0
+  ));
   if (!tabloGenisligi) throw new Error("Tablo genişliği okunamadı.");
 
   const kok = document.createElement("div");
@@ -1082,7 +1097,17 @@ function magazaPdfKlonuHazirla(hedef) {
   });
 
   icerik.querySelectorAll("table").forEach(function(t) {
-    const w = Math.ceil(tablo.offsetWidth || tablo.scrollWidth || tabloGenisligi);
+    // Klon içindeki her tabloyu kendi doğal genişliğinde tut.
+    const kaynakTablo = Array.from(kaynak.querySelectorAll("table"))[
+      Array.from(icerik.querySelectorAll("table")).indexOf(t)
+    ];
+    const kaynakRect = kaynakTablo ? kaynakTablo.getBoundingClientRect() : null;
+    const w = Math.ceil(Math.max(
+      kaynakTablo ? kaynakTablo.offsetWidth : 0,
+      kaynakTablo ? kaynakTablo.scrollWidth : 0,
+      kaynakRect ? kaynakRect.width : 0,
+      kaynakTablo ? 0 : tabloGenisligi
+    ));
     t.style.setProperty("display", "table", "important");
     t.style.setProperty("width", w + "px", "important");
     t.style.setProperty("min-width", w + "px", "important");
@@ -1306,7 +1331,7 @@ const cashNameLabels=document.createElement('tr');
 cashNameLabels.id='cashNameLabels';
 cashNameLabels.innerHTML=roles.map(()=>'<th>ADI SOYADI</th>').join('');
 cashRoles.parentNode.insertBefore(cashNameLabels,cashNames);
-for(let d=1;d<=31;d++){let tr=document.createElement('tr');tr.innerHTML=`<td class="date">${d}</td>`+roles.map((_,i)=>`<td><input type="text" inputmode="numeric" pattern="[0-9]*" data-cash-day="${d}" data-cash-person="${i}" aria-label="${d}. gün ${i+1}. personel farkı"></td>`).join('');cashBody.appendChild(tr)}
+for(let d=1;d<=31;d++){let tr=document.createElement('tr');tr.innerHTML=`<td class="date">${d}</td>`+roles.map((_,i)=>`<td><input type="text" inputmode="numeric" pattern="-?[0-9]*([,][0-9]*)?" data-cash-day="${d}" data-cash-person="${i}" aria-label="${d}. gün ${i+1}. personel farkı" autocomplete="off"></td>`).join('');cashBody.appendChild(tr)}
 const cashInputs=[...document.querySelectorAll('#cashier input')];cashInputs.forEach(el=>{if(el.dataset.cashDay)restrictComma(el);el.addEventListener('input',()=>{calculateCashier();saveCashier()})});
 function cashierKey(){return donemKayitAnahtari(document.getElementById('cYear').value,document.getElementById('cMonth').value)}
 let activeCashierKey=cashierKey();
@@ -1713,7 +1738,7 @@ tabloOlustur();
   <div class="version-info">
     Mağaza Defteri
     <br>
-    Sürüm <strong>4.0.5</strong>
+    Sürüm <strong>4.0.6</strong>
     · Güncelleme: 30.12.2026
     <br>
     <button onclick="document.getElementById('versionNotes').classList.toggle('active')">
@@ -1721,7 +1746,7 @@ tabloOlustur();
     </button>
 
     <div id="versionNotes" class="version-notes">
-        <strong>Mağaza Defteri v4.0.5</strong>
+        <strong>Mağaza Defteri v4.0.6</strong>
         <ul>
             <li>Mağaza Defteri bölümleri güncellendi.</li>
             <li>Kayıt ve hafıza sistemi iyileştirildi.</li>
