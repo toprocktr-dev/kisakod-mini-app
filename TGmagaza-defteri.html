@@ -1331,7 +1331,7 @@ const cashNameLabels=document.createElement('tr');
 cashNameLabels.id='cashNameLabels';
 cashNameLabels.innerHTML=roles.map(()=>'<th>ADI SOYADI</th>').join('');
 cashRoles.parentNode.insertBefore(cashNameLabels,cashNames);
-for(let d=1;d<=31;d++){let tr=document.createElement('tr');tr.innerHTML=`<td class="date">${d}</td>`+roles.map((_,i)=>`<td><input type="text" inputmode="numeric" pattern="-?[0-9]*([,][0-9]*)?" data-cash-day="${d}" data-cash-person="${i}" aria-label="${d}. gün ${i+1}. personel farkı" autocomplete="off"></td>`).join('');cashBody.appendChild(tr)}
+for(let d=1;d<=31;d++){let tr=document.createElement('tr');tr.innerHTML=`<td class="date">${d}</td>`+roles.map((_,i)=>`<td><input type="text" inputmode="decimal" pattern="-?[0-9]*([,][0-9]*)?" data-cash-day="${d}" data-cash-person="${i}" aria-label="${d}. gün ${i+1}. personel farkı" autocomplete="off"></td>`).join('');cashBody.appendChild(tr)}
 const cashInputs=[...document.querySelectorAll('#cashier input')];cashInputs.forEach(el=>{if(el.dataset.cashDay)restrictComma(el);el.addEventListener('input',()=>{calculateCashier();saveCashier()})});
 function cashierKey(){return donemKayitAnahtari(document.getElementById('cYear').value,document.getElementById('cMonth').value)}
 let activeCashierKey=cashierKey();
