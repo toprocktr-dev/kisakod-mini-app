@@ -1861,6 +1861,54 @@ tabloOlustur();
   telegramKullaniciDogrula();
 })();
 </script>
+<script>
+/* Kasiyer hücreleri için ± (eksi/artı) butonu */
+(function(){
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = '±';
+  btn.setAttribute('aria-label', 'Eksi veya artı yap');
+  btn.style.cssText = 'position:absolute;display:none;z-index:800;width:56px;height:40px;border:0;border-radius:8px;background:#b42318;color:#fff;font-size:24px;font-weight:700;box-shadow:0 3px 10px #0005';
+  document.body.appendChild(btn);
 
+  let aktif = null;
+
+  function konumla(){
+    if(!aktif) return;
+    const r = aktif.getBoundingClientRect();
+    const sol = Math.max(4, Math.min(r.left + r.width/2 - 28, document.documentElement.clientWidth - 60));
+    btn.style.left = (sol + window.scrollX) + 'px';
+    btn.style.top = (r.top + window.scrollY - 44) + 'px';
+  }
+
+  function isaretDegistir(e){
+    e.preventDefault();               // hücre odakta, klavye açık kalsın
+    if(!aktif) return;
+    const v = aktif.value;
+    aktif.value = v.startsWith('-') ? v.slice(1) : '-' + v;
+    aktif.dispatchEvent(new Event('input', {bubbles:true})); // hesapla ve kaydet
+    aktif.setSelectionRange(aktif.value.length, aktif.value.length);
+  }
+
+  btn.addEventListener('touchstart', isaretDegistir, {passive:false});
+  btn.addEventListener('mousedown', isaretDegistir);
+
+  document.addEventListener('focusin', e => {
+    if(e.target.matches('input[data-cash-day]')){
+      aktif = e.target;
+      btn.style.display = 'block';
+      konumla();
+    }
+  });
+  document.addEventListener('focusout', e => {
+    if(e.target === aktif){
+      aktif = null;
+      btn.style.display = 'none';
+    }
+  });
+  window.addEventListener('scroll', konumla, true); // tablo yana kayınca takip et
+  window.addEventListener('resize', konumla);
+})();
+</script>
 </body>
 </html>
