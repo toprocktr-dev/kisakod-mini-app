@@ -77,8 +77,11 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
 .overflow-btn{flex:0 0 36px;width:36px;height:36px;border:1px solid #708294;border-radius:9px;background:#ffffff0b;color:#fff;font-size:27px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 0 5px}
 .drawer-backdrop{position:fixed;inset:0;background:transparent;z-index:29;display:none}
 .drawer-backdrop.show{display:block}
-.side-drawer{position:fixed;top:58px;right:10px;bottom:auto;width:190px;background:#fff;z-index:30;box-shadow:0 7px 24px #0003;border:1px solid #dce2e8;border-radius:11px;padding:6px;opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .15s ease,transform .15s ease,visibility .15s}
-.side-drawer.show{opacity:1;visibility:visible;transform:translateY(0)}
+.side-drawer,.hamburger-drawer{position:fixed;top:58px;bottom:auto;width:220px;background:#fff;z-index:30;box-shadow:0 7px 24px #0003;border:1px solid #dce2e8;border-radius:11px;padding:6px;opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .15s ease,transform .15s ease,visibility .15s}
+.side-drawer{right:10px;width:190px}
+.hamburger-drawer{left:10px}
+.side-drawer.show,.hamburger-drawer.show{opacity:1;visibility:visible;transform:translateY(0)}
+.hamburger-drawer .drawer-action{text-decoration:none}
 .drawer-action{display:block;width:100%;min-height:38px;text-align:left;border:0;background:#fff;color:#203244;border-radius:7px;padding:9px 10px;margin:0;font-size:13px;font-weight:700;white-space:nowrap}
 .drawer-action+ .drawer-action{border-top:1px solid #edf0f3;border-radius:0 0 7px 7px}
 .drawer-action:active{background:#e9eff4}
@@ -130,9 +133,14 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  </div>
 </header>
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
-<aside class="side-drawer" id="sideDrawer" aria-hidden="true" aria-label="Overflow menü">
+<aside class="side-drawer" id="sideDrawer" aria-hidden="true" aria-label="Sağdaki üç nokta menüsü">
  <button class="drawer-action" id="movementBtn" type="button">Hareket kodları</button>
  <button class="drawer-action" id="deleteAllBtn" type="button">Tüm tabloyu sil</button>
+</aside>
+<aside class="hamburger-drawer" id="hamburgerDrawer" aria-hidden="true" aria-label="Sayfa menüsü">
+ <a class="drawer-action" href="mini_env.html">1. Mini Envanter</a>
+ <a class="drawer-action" href="Envanter_Analiz_Formu.html">2. Envanter Analiz Formu</a>
+ <a class="drawer-action" href="Envanter_Analiz_Formu2.html">3. Envanter Analiz Formu 2</a>
 </aside>
 <main><section class="cards" id="cards"><div class="empty">Ürün listesi yükleniyor...</div></section></main>
 
@@ -660,10 +668,27 @@ document.getElementById("deleteClose").addEventListener("click",closeDelete);
 document.getElementById("deleteCancel").addEventListener("click",closeDelete);
 document.getElementById("deleteConfirm").addEventListener("click",confirmDelete);
 document.getElementById("deleteOverlay").addEventListener("click",e=>{if(e.target.id==="deleteOverlay")closeDelete();});
-function closeDrawer(){document.getElementById("sideDrawer").classList.remove("show");document.getElementById("drawerBackdrop").classList.remove("show");document.getElementById("sideDrawer").setAttribute("aria-hidden","true");}
-function openDrawer(){document.getElementById("sideDrawer").classList.add("show");document.getElementById("drawerBackdrop").classList.add("show");document.getElementById("sideDrawer").setAttribute("aria-hidden","false");}
-document.getElementById("menuBtn").addEventListener("click",openDrawer);
-document.getElementById("overflowBtn").addEventListener("click",e=>{e.stopPropagation();const drawer=document.getElementById("sideDrawer");drawer.classList.contains("show")?closeDrawer():openDrawer();});
+function closeDrawer(){
+ ["sideDrawer","hamburgerDrawer"].forEach(id=>{
+  const drawer=document.getElementById(id);
+  drawer.classList.remove("show");
+  drawer.setAttribute("aria-hidden","true");
+ });
+ document.getElementById("drawerBackdrop").classList.remove("show");
+}
+function openDrawer(id){
+ closeDrawer();
+ const drawer=document.getElementById(id);
+ drawer.classList.add("show");
+ drawer.setAttribute("aria-hidden","false");
+ document.getElementById("drawerBackdrop").classList.add("show");
+}
+document.getElementById("menuBtn").addEventListener("click",()=>openDrawer("hamburgerDrawer"));
+document.getElementById("overflowBtn").addEventListener("click",e=>{
+ e.stopPropagation();
+ const drawer=document.getElementById("sideDrawer");
+ drawer.classList.contains("show")?closeDrawer():openDrawer("sideDrawer");
+});
 document.getElementById("drawerBackdrop").addEventListener("click",closeDrawer);
 document.getElementById("movementBtn").addEventListener("click",()=>{closeDrawer();document.getElementById("movementOverlay").classList.add("show");});
 document.getElementById("movementClose").addEventListener("click",()=>document.getElementById("movementOverlay").classList.remove("show"));
