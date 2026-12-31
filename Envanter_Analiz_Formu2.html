@@ -60,16 +60,16 @@ body{padding:0}
 </nav>
 <div id="rapor">
 <table>
-<tr><td class="l">KİMDEN:</td><td colspan="3"><input data-k="kimden" data-t="up" value="M.S YÜKSEL KARTAL"></td></tr>
-<tr><td class="l">KİME:</td><td colspan="3"><input data-k="kime" data-t="up" value="RAMAZAN BALKANOGLU"></td></tr>
-<tr><td class="l">KODU:</td><td><input data-k="kodu" data-t="up" value="ENVANTER RAPORU"></td><td class="l">BİLGİ:</td><td><input data-k="bilgi" data-t="up" value="HAKAN GÜNEŞ"></td></tr>
-<tr><td class="l">Mağaza</td><td><input data-k="magaza" data-t="up" value="L645-VADİLAND/ EYÜPSULTAN"></td><td class="l">Env. Tarihi:</td><td><input type="date" data-k="tarih" value="2021-10-15"></td></tr>
+<tr><td class="l">KİMDEN:</td><td colspan="3"><input data-k="kimden" data-t="up"></td></tr>
+<tr><td class="l">KİME:</td><td colspan="3"><input data-k="kime" data-t="up"></td></tr>
+<tr><td class="l">KODU:</td><td><input data-k="kodu" data-t="up"></td><td class="l">BİLGİ:</td><td><input data-k="bilgi" data-t="up"></td></tr>
+<tr><td class="l">Mağaza</td><td><input data-k="magaza" data-t="up"></td><td class="l">Env. Tarihi:</td><td><input type="date" data-k="tarih"></td></tr>
 </table>
 <table>
 <tr><th>Dönem</th><th>Ciro</th><th>Env.Fark.TL</th><th>Dönem %</th></tr>
-<tr><td><input data-k="donem" data-t="donem" inputmode="numeric" value="15.05-13.08"></td>
-<td><input class="n" data-k="ciro" data-t="+" value="3075909"></td>
-<td><div class="pm"><button type="button" id="pm">±</button><input class="n" data-k="fark" data-t="num" value="-6310,36"></div></td>
+<tr><td><input data-k="donem" data-t="donem" inputmode="numeric"></td>
+<td><input class="n" data-k="ciro" data-t="+"></td>
+<td><div class="pm"><button type="button" id="pm">±</button><input class="n" data-k="fark" data-t="num"></div></td>
 <td class="o" id="F7"></td></tr>
 </table>
 <table id="ozet">
@@ -92,16 +92,16 @@ const L=[
 ['oa','BİR ÖNCEKİ ENVANTERDEN YANSIYAN +','+',9,[]],
 ['oe','BİR ÖNCEKİ ENVANTERDEN YANSIYAN -','-',9,[]],
 ['sa','SAYIM HATASI ARTI +','+',8,[]],
-['se','SAYIM HATASI EKSİ -','-',8,[['0401373','TOZ ŞEKER 5 KG TURKAT PANCARDAN',242],['1400983','DEODORANT BAY 150 ML AXE',684],['1623375','FAKİR KAHVE MAKİNESİ',338]]],
-['ca','ÇEK HATASI ARTI +','+',8,[['0100848','NUGGET 300 G',109],['0201184','SÜT YARIM YAĞLI 1 LT DOST',8387],['0300019','MEYVE NEKTARI ŞEFTALİ 200 ML JUCY',427],['0300020','MEYVE NEKTARİ KAYISI 200 ML JUCY',434],['0300936','MEYVELİ İÇECEK PORTAKALLI 1 LT CAPPY',504],['0500402','CİPS MISIR SADE/SUTLU/FİS. STAR KRAK',252],['0500635','PATİTO SADE ACI 150 GR CİPS',246],['1300394','TUVALET KAĞIDI 16 Lİ BLUME',1437]]],
-['ce','ÇEK HATASI EKSİ -','-',8,[['0100811','DOND. HAMBURGER KÖFTESİ 225G MUTFAĞIM',283],['0301789','MEYVE NEKTALİ KAYISI 200 ML CAPPY',462],['0401897','TOZ ŞEKER 1 KG TÜRKŞEKER',336],['0601346','K.GEVREK COKOKARE 310GR NESQUİK',207]]],
+['se','SAYIM HATASI EKSİ -','-',8,[]],
+['ca','ÇEK HATASI ARTI +','+',8,[]],
+['ce','ÇEK HATASI EKSİ -','-',8,[]],
 ['hi','HIRSIZLIK','',7,[]],
 ['di','DİĞER','',7,[]]];
 const O=[['fire','Envanter Dön.Firesi'],['oa','Önceki Env (+)'],['oe','Önceki Env (-)'],['sa','Sayım Hatası (+)'],['se','Sayım Hatası (-)'],['ca','Check Hatası (+)'],['ce','Check Hatası (-)'],['acik','Kayıtsız Açık']];
-O.forEach(([k,a])=>$('#ozet').insertAdjacentHTML('beforeend',`<tr><td class="l">${a}</td><td class="o" id="t-${k}">${k=='fire'?'<input class="n" data-k="fire" data-t="+" value="11050">':''}</td><td class="o" id="r-${k}"></td></tr>`));
+O.forEach(([k,a])=>$('#ozet').insertAdjacentHTML('beforeend',`<tr><td class="l">${a}</td><td class="o" id="t-${k}">${k=='fire'?'<input class="n" data-k="fire" data-t="+">':''}</td><td class="o" id="r-${k}"></td></tr>`));
 
 function satir([k,,sign,,d],i){const r=d[i]||[];
-return `<tr><td><input data-k="${k}k${i}" data-t="kod" inputmode="numeric" value="${r[0]||''}"></td><td><input data-k="${k}a${i}" data-t="up" value="${r[1]||''}"></td><td><input class="n" data-k="${k}t${i}" data-t="${sign||'num'}" data-g="${k}" value="${r[2]||''}"></td></tr>`}
+return `<tr><td><input data-k="${k}k${i}" data-t="kod" inputmode="numeric"></td><td><input data-k="${k}a${i}" data-t="up"></td><td><input class="n" data-k="${k}t${i}" data-t="${sign||'num'}" data-g="${k}"></td></tr>`}
 L.forEach(l=>{const[k,ad,,n]=l,adet=S['_'+k]||n;
 let h=`<div><table id="tb-${k}"><tr><th colspan="3">${ad}</th></tr><tr><th style="width:82px">KOD</th><th>AÇIKLAMA</th><th style="width:88px">TUTAR</th></tr>`;
 for(let i=0;i<adet;i++)h+=satir(l,i);
