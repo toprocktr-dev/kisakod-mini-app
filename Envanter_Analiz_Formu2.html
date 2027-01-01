@@ -63,17 +63,7 @@ body{padding:0}
 body.menu-open{overflow:auto!important}
 @media print{.app-header,#sideMenu,#actionMenu,.menu-backdrop{display:none!important}}
 @media screen{.bar #pdf{display:none!important}.bar #sil{flex:1!important}}
-#tg-auth-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;background:#102437;color:#fff;font-family:Arial,sans-serif}
-.tg-auth-card{width:min(100%,360px);padding:24px;border:1px solid #36546b;border-radius:16px;background:#172b3a;text-align:center;box-shadow:0 12px 35px #0005}
-.tg-auth-title{font-size:18px;font-weight:800;margin-bottom:18px}
-.tg-auth-message{font-size:14px;line-height:1.5;margin:14px 0}
-.tg-auth-spinner{width:30px;height:30px;margin:0 auto;border:3px solid #ffffff35;border-top-color:#fff;border-radius:50%;animation:tgAuthSpin .8s linear infinite}
-.tg-auth-retry{display:none;margin:12px auto 0;padding:10px 18px;border:1px solid #ffffff55;border-radius:8px;background:#29465b;color:#fff;font-weight:700}
-@keyframes tgAuthSpin{to{transform:rotate(360deg)}}
-</style><script src="https://telegram.org/js/telegram-web-app.js"></script>
-</head><body>
-<div id="tg-auth-overlay" role="status" aria-live="polite"><div class="tg-auth-card"><div class="tg-auth-title">ENVANTER ANALİZ FORMU</div><div id="tg-auth-spinner" class="tg-auth-spinner"></div><div id="tg-auth-message" class="tg-auth-message">Telegram kullanıcı doğrulaması yapılıyor...</div><button id="tg-auth-retry" class="tg-auth-retry" type="button">TEKRAR DENE</button></div></div>
-
+</style></head><body>
 <header class="app-header">
  <button class="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" onclick="toggleEnvanterMenu()" id="menuToggle">☰</button>
  <div class="header-title"><h1>ENVANTER ANALİZ FORMU 2</h1><p>Mağaza Asistanı • Envanter işlemleri</p></div>
@@ -272,51 +262,19 @@ function envanterBlobBase64(blob){
  });
 }
 async function envanterPdfTelegramaGonder(blob,dosyaAdi,baslik){
- if(!window.kisakodTelegramDogrulandi||!window.kisakodTelegramInitData){alert("Telegram kullanıcı doğrulaması bulunamadı. Sayfayı KısaKod PLUS botundan yeniden açın.");return;}
+ const savedInitData=(function(){try{return sessionStorage.getItem("KISAKOD_VERIFIED_INIT_DATA")||"";}catch(e){return "";}})();
+ const initData=savedInitData||window.kisakodTelegramInitData||"";
+ if(!initData){alert("Telegram oturumu bulunamadı. Önce Mini Env'i KısaKod PLUS botundan açın.");return;}
  try{
   if(!blob||blob.size<1000)throw new Error("PDF dosyası boş oluşturuldu.");
   if(blob.size>8*1024*1024)throw new Error("PDF boyutu 8 MB sınırını aşıyor. Tabloyu küçültüp tekrar deneyin.");
   const pdfBase64=await envanterBlobBase64(blob);
-  const response=await fetch(ENVANTER_PDF_API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({islem:"MAGAZA_PDF_GONDER",initData:window.kisakodTelegramInitData,pdfBase64:pdfBase64,dosyaAdi:dosyaAdi,baslik:baslik})});
+  const response=await fetch(ENVANTER_PDF_API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({islem:"MAGAZA_PDF_GONDER",initData:initData,pdfBase64:pdfBase64,dosyaAdi:dosyaAdi,baslik:baslik})});
   const result=await response.json();
   if(!response.ok||!result||result.basarili!==true)throw new Error(result&&(result.hata||result.message)?(result.hata||result.message):"PDF Telegram'a gönderilemedi.");
   alert("PDF hazırlandı ve KısaKod PLUS bot sohbetinize gönderildi. PDF'yi bot mesajından açabilirsiniz.");
  }catch(err){console.error("Envanter PDF gönderme hatası:",err);alert("PDF gönderilemedi: "+(err&&err.message?err.message:"Bilinmeyen hata"));}
 }
 </script>
-<script>
-/* KısaKod PLUS Telegram Mini App oturum doğrulaması - Mağaza Defteri ile aynı API */
-(function(){
-"use strict";
-const API_URL="https://script.google.com/macros/s/AKfycbyvFzWWiVmBp6hS3lxVsVtWNg4NIW0FZmTCx4qzqOdTKBthhQpQYxdNmVktDVim8iPEhg/exec";
-const overlay=document.getElementById("tg-auth-overlay");
-const message=document.getElementById("tg-auth-message");
-const spinner=document.getElementById("tg-auth-spinner");
-const retry=document.getElementById("tg-auth-retry");
-function tgApp(){return window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;}
-async function initDataAl(){
- for(let i=0;i<20;i++){const tg=tgApp();const data=tg?(tg.initData||""):"";if(data)return data;await new Promise(r=>setTimeout(r,250));}
- return "";
-}
-function hata(m){spinner.style.display="none";message.textContent=m||"Telegram doğrulaması başarısız.";retry.style.display="inline-block";}
-async function dogrula(){
- spinner.style.display="block";retry.style.display="none";message.textContent="Telegram kullanıcı doğrulaması yapılıyor...";
- try{
-  let tg=tgApp();
-  if(!tg){hata("Bu sayfa Telegram içinden açılmalıdır. KısaKod PLUS botundaki Envanter Analiz Formu butonunu kullanın.");return;}
-  if(typeof tg.ready==="function")tg.ready();if(typeof tg.expand==="function")tg.expand();
-  const initData=await initDataAl();
-  if(!initData){hata("Telegram doğrulaması alınamadı. Sayfayı KısaKod PLUS botundan yeniden açın.");return;}
-  const response=await fetch(API_URL+"?func=URUN_ARA&initData="+encodeURIComponent(initData),{method:"GET",cache:"no-store"});
-  const result=await response.json();
-  if(!response.ok||!result||result.success!==true||result.authorized!==true){hata(result&&result.message?"❌ "+String(result.message):"Telegram kullanıcı doğrulaması başarısız.");return;}
-  window.kisakodTelegramInitData=initData;
-  window.kisakodTelegramDogrulandi=true;
-  overlay.remove();
- }catch(err){console.error("Envanter Telegram doğrulama hatası:",err);hata("Sunucu bağlantısı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");}
-}
-retry.addEventListener("click",dogrula);
-dogrula();
-})();
-</script>
+
 </body></html>
