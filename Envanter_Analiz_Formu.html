@@ -672,8 +672,8 @@ save();
 })();
 </script>
 <script>
-document.getElementById("menuPrintBtn").addEventListener("click",()=>{closeAllEnvanterMenus();window.print();});
-document.getElementById("menuPdfBtn").addEventListener("click",()=>{closeAllEnvanterMenus();window.print();});
+document.getElementById("menuPdfBtn").addEventListener("click",()=>{closeAllEnvanterMenus();document.getElementById("mobilePrintButton").click();});
+document.getElementById("menuClearBtn").addEventListener("click",()=>{closeAllEnvanterMenus();document.getElementById("clearSheetButton").click();});
 </script>
 <script>
 function closeAllEnvanterMenus(){
