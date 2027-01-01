@@ -263,18 +263,39 @@ body.menu-open{overflow:hidden}
 /* Ortak üç sayfalı hamburger menüsü */
 .page-menu-link{display:block;min-height:49px;padding:13px 12px;border:1px solid #d8e0e7;border-radius:9px;background:#f7f9fb;color:#203244;font-size:13px;font-weight:800;text-align:left;text-decoration:none}
 .page-menu-link:active{background:#e8eef3}
-</style></head><body>
+
+/* Üç sayfada ortak üst menü görünümü */
+.app-header{position:sticky!important;top:0!important;z-index:1100!important;background:#172b3a!important;box-shadow:0 2px 8px #0002}
+.menu-backdrop{position:fixed!important;inset:0!important;background:transparent!important;z-index:1090!important;opacity:1!important;visibility:hidden!important;pointer-events:none!important}
+.menu-backdrop.open{visibility:visible!important;pointer-events:auto!important}
+#sideMenu,#actionMenu{position:fixed!important;top:80px!important;bottom:auto!important;width:min(238px,calc(100vw - 24px))!important;padding:12px 14px!important;background:linear-gradient(145deg,#193247,#102437)!important;border:1px solid #29465b!important;border-radius:22px!important;box-shadow:0 8px 24px #0004!important;display:flex!important;flex-direction:column!important;gap:8px!important;z-index:1101!important;opacity:0!important;visibility:hidden!important;transform:translateY(-7px)!important;transition:opacity .16s ease,transform .16s ease,visibility .16s ease!important}
+#sideMenu{left:8px!important;right:auto!important}
+#actionMenu{right:8px!important;left:auto!important;width:min(238px,calc(100vw - 24px))!important}
+#sideMenu.open,#actionMenu.open{opacity:1!important;visibility:visible!important;transform:translateY(0)!important}
+#sideMenu .menu-heading{display:none!important}
+#sideMenu .page-menu-link,#actionMenu .menu-action{display:block!important;width:100%!important;min-height:40px!important;padding:10px 12px!important;border:1px solid #29465b!important;border-radius:9px!important;background:#172b3a!important;color:#f4f7fa!important;font-size:13px!important;font-weight:700!important;text-align:left!important;text-decoration:none!important}
+#sideMenu .page-menu-link:active,#actionMenu .menu-action:active{background:#29465b!important}
+.menu-toggle,.menu-more{width:42px;height:42px;flex:0 0 42px;border:1px solid #ffffff55;border-radius:9px;background:#ffffff12;color:#fff;font-size:23px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.header-title{min-width:0;flex:1}
+body.menu-open{overflow:auto!important}
+@media print{.app-header,#sideMenu,#actionMenu,.menu-backdrop{display:none!important}}
+@media screen{.actions{display:none!important}.m-actions #mobilePrintButton{display:none!important}.m-actions{display:none!important}}</style></head><body>
 <header class="app-header">
  <button class="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" onclick="toggleEnvanterMenu()" id="menuToggle">☰</button>
  <div class="header-title"><h1>ENVANTER ANALİZ FORMU</h1><p>Mağaza Asistanı • Envanter işlemleri</p></div>
+ <button class="menu-more" type="button" aria-label="Yazdırma ve PDF menüsü" aria-expanded="false" onclick="toggleActionMenu()" id="actionToggle">⋮</button>
 </header>
-<div class="menu-backdrop" id="menuBackdrop" onclick="closeEnvanterMenu()"></div>
+<div class="menu-backdrop" id="menuBackdrop" onclick="closeAllEnvanterMenus()"></div>
 <nav id="sideMenu" aria-label="Sayfalar">
  <div class="menu-heading"><span>ENVANTER ANALİZ MENÜSÜ</span><button class="menu-close" type="button" aria-label="Menüyü kapat" onclick="closeEnvanterMenu()">×</button></div>
  <a class="page-menu-link" href="mini_env.html">1. Mini Envanter</a>
  <a class="page-menu-link" href="Envanter_Analiz_Formu.html">2. Envanter Analiz Formu</a>
  <a class="page-menu-link" href="Envanter_Analiz_Formu2.html">3. Envanter Analiz Formu 2</a>
 </nav>
+<aside id="actionMenu" aria-label="Yazdırma ve PDF menüsü">
+ <button class="menu-action" type="button" id="menuPrintBtn">YAZDIR</button>
+ <button class="menu-action" type="button" id="menuPdfBtn">PDF OLARAK KAYDET</button>
+</aside>
 <div class="sheet-wrap"><table class="sheet"><colgroup><col style="width:123.6px"><col style="width:102.9px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"><col style="width:96.0px"></colgroup><tbody><tr style="height:30.8px"><td rowspan="1" colspan="10" class="title" data-cell="A1" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:11.0pt;font-weight:bold;">ENVANTER ANALİZ FORMU</td></tr><tr style="height:41.0px"><td rowspan="1" colspan="2" class="" data-cell="A2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">MAĞAZA KODU / ADI:</td><td rowspan="1" colspan="1" class="" data-cell="C2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="D2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">MAĞAZA SORUMLUSU:</td><td rowspan="1" colspan="1" class="" data-cell="F2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="G2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:10.0pt;font-weight:bold;">MAĞAZA SORUMLU
 YARDIMCISI:</td><td rowspan="1" colspan="2" class="" data-cell="I2" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td></tr><tr style="height:10.0px"><td rowspan="1" colspan="1" class="" data-cell="A3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="B3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="C3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="D3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="E3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="F3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="G3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;"></td><td rowspan="1" colspan="1" class="" data-cell="H3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="I3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:8.0pt;"></td><td rowspan="1" colspan="1" class="" data-cell="J3" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:9.0pt;"></td></tr><tr style="height:47.0px"><td rowspan="1" colspan="2" class="" data-cell="A4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">ENVANTER TARİHİ :</td><td rowspan="1" colspan="1" class="" data-cell="C4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="D4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">ENVANTER GÜN SAYISI:</td><td rowspan="1" colspan="1" class="num" data-cell="F4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td><td rowspan="1" colspan="2" class="" data-cell="G4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">MAĞAZA ENVANTER
 CİROSU:</td><td rowspan="1" colspan="2" class="num" data-cell="I4" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:12.0pt;"></td></tr><tr style="height:47.0px"><td rowspan="1" colspan="2" class="" data-cell="A5" contenteditable="true" spellcheck="false" data-wrap="1" style="text-align:center;vertical-align:center;font-size:7.0pt;font-weight:bold;">DÖNEMSEL ENVANTER
@@ -650,23 +671,31 @@ AÇIKLAMASI</td><td rowspan="5" colspan="8" class="" data-cell="C30" contentedit
 save();
 })();
 </script>
-
 <script>
+document.getElementById("menuPrintBtn").addEventListener("click",()=>{closeAllEnvanterMenus();window.print();});
+document.getElementById("menuPdfBtn").addEventListener("click",()=>{closeAllEnvanterMenus();window.print();});
+</script>
+<script>
+function closeAllEnvanterMenus(){
+ document.getElementById('sideMenu').classList.remove('open');
+ document.getElementById('actionMenu').classList.remove('open');
+ document.getElementById('menuBackdrop').classList.remove('open');
+ document.getElementById('menuToggle').setAttribute('aria-expanded','false');
+ document.getElementById('actionToggle').setAttribute('aria-expanded','false');
+}
 function toggleEnvanterMenu(){
  const menu=document.getElementById('sideMenu');
- const backdrop=document.getElementById('menuBackdrop');
  const open=!menu.classList.contains('open');
- menu.classList.toggle('open',open);
- backdrop.classList.toggle('open',open);
- document.body.classList.toggle('menu-open',open);
- document.getElementById('menuToggle').setAttribute('aria-expanded',String(open));
+ closeAllEnvanterMenus();
+ if(open){menu.classList.add('open');document.getElementById('menuBackdrop').classList.add('open');document.getElementById('menuToggle').setAttribute('aria-expanded','true');}
 }
-function closeEnvanterMenu(){
- document.getElementById('sideMenu').classList.remove('open');
- document.getElementById('menuBackdrop').classList.remove('open');
- document.body.classList.remove('menu-open');
- document.getElementById('menuToggle').setAttribute('aria-expanded','false');
+function toggleActionMenu(){
+ const menu=document.getElementById('actionMenu');
+ const open=!menu.classList.contains('open');
+ closeAllEnvanterMenus();
+ if(open){menu.classList.add('open');document.getElementById('menuBackdrop').classList.add('open');document.getElementById('actionToggle').setAttribute('aria-expanded','true');}
 }
+function closeEnvanterMenu(){closeAllEnvanterMenus();}
 </script>
 
 </body></html>
