@@ -66,7 +66,7 @@ body.menu-open{overflow:auto!important}
 <header class="app-header">
  <button class="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" onclick="toggleEnvanterMenu()" id="menuToggle">☰</button>
  <div class="header-title"><h1>ENVANTER ANALİZ FORMU 2</h1><p>Mağaza Asistanı • Envanter işlemleri</p></div>
- <button class="menu-more" type="button" aria-label="Yazdırma ve PDF menüsü" aria-expanded="false" onclick="toggleActionMenu()" id="actionToggle">⋮</button>
+ <button class="menu-more" type="button" aria-label="Form işlemleri" aria-expanded="false" onclick="toggleActionMenu()" id="actionToggle">⋮</button>
 </header>
 <div class="menu-backdrop" id="menuBackdrop" onclick="closeAllEnvanterMenus()"></div>
 <nav id="sideMenu" aria-label="Sayfalar">
@@ -75,9 +75,9 @@ body.menu-open{overflow:auto!important}
  <a class="page-menu-link" href="Envanter_Analiz_Formu.html">2. Envanter Analiz Formu</a>
  <a class="page-menu-link" href="Envanter_Analiz_Formu2.html">3. Envanter Analiz Formu 2</a>
 </nav>
-<aside id="actionMenu" aria-label="Yazdırma ve PDF menüsü">
- <button class="menu-action" type="button" id="menuPrintBtn">YAZDIR</button>
- <button class="menu-action" type="button" id="menuPdfBtn">PDF OLARAK KAYDET</button>
+<aside id="actionMenu" aria-label="Form işlemleri">
+ <button class="menu-action" type="button" id="menuPdfBtn">PDF GÖNDER</button>
+ <button class="menu-action" type="button" id="menuClearBtn">FORMU TEMİZLE</button>
 </aside>
 <div id="rapor">
 <table>
@@ -223,8 +223,8 @@ pdf.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',(210-w)/2,0,w,cv.height*o);pd
 catch(err){b.textContent='PDF oluşturulamadı (internet?)';setTimeout(()=>b.textContent='PDF olarak kaydet',3000)}};
 </script>
 <script>
-document.getElementById("menuPrintBtn").addEventListener("click",()=>{closeAllEnvanterMenus();window.print();});
 document.getElementById("menuPdfBtn").addEventListener("click",()=>{closeAllEnvanterMenus();document.getElementById("pdf").click();});
+document.getElementById("menuClearBtn").addEventListener("click",()=>{closeAllEnvanterMenus();document.getElementById("sil").click();});
 </script>
 <script>
 function closeAllEnvanterMenus(){
