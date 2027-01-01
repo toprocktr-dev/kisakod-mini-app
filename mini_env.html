@@ -648,6 +648,7 @@ async function verifyTelegramAndInitialize() {
     telegramVerified = true;
     window.kisakodTelegramInitData = initData;
     window.kisakodTelegramDogrulandi = true;
+    try { sessionStorage.setItem("KISAKOD_VERIFIED_INIT_DATA", initData); } catch (storageError) { console.warn("Telegram oturumu sekme hafızasına kaydedilemedi.", storageError); }
 
     spinner.style.display = "block";
     progress.style.display = "";
