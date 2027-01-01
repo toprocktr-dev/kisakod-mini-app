@@ -114,6 +114,15 @@ main{width:100%;max-width:900px;margin:0 auto;padding:10px 7px 30px;flex:1 1 aut
  main{padding:10px 14px 40px}.cards{gap:10px}.card{padding:9px 12px 6px}.card-title{font-size:14px}.value-box{height:32px;font-size:15px}.value-box.empty{height:32px;min-height:32px;font-size:15px;padding:0 5px}.value-cell label{font-size:10px}.card-date{font-size:10px}.card-actions button{font-size:9px;padding:5px 8px}
 }
 @media(max-width:360px){.brand{font-size:21px}.values{gap:3px}.value-box{font-size:12px;padding:0 3px}.value-box.empty{height:27px;min-height:27px;font-size:12px;padding:0 3px}.value-cell label{font-size:7px}.card{padding-left:6px;padding-right:6px}.card-bottom{gap:4px}.card-date{font-size:8px}}
+
+/* Ortak koyu renkli açılır menüler ve sabit başlık */
+header{position:sticky!important;top:0!important;z-index:1100!important}
+.side-drawer,.hamburger-drawer{top:80px!important;bottom:auto!important;width:min(238px,calc(100vw - 24px))!important;padding:12px 14px!important;background:linear-gradient(145deg,#193247,#102437)!important;border:1px solid #29465b!important;border-radius:22px!important;box-shadow:0 8px 24px #0004!important;z-index:1101!important}
+.side-drawer{right:8px!important;width:min(238px,calc(100vw - 24px))!important}
+.hamburger-drawer{left:8px!important}
+.drawer-action{min-height:40px!important;padding:10px 12px!important;background:#172b3a!important;color:#f4f7fa!important;border:1px solid #29465b!important;border-radius:9px!important;font-size:13px!important;font-weight:700!important}
+.drawer-action+.drawer-action{border-top:1px solid #29465b!important;border-radius:9px!important}
+.drawer-action:active{background:#29465b!important}
 </style>
 </head>
 <body>
