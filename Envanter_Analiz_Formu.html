@@ -728,36 +728,53 @@ async function envanterForm1PdfHazirlaVeGonder(){
  if(!kaynak){alert("PDF'ye aktarılacak tablo bulunamadı.");return;}
  let holder=null;
  try{
+  // Kaynak Excel tablosunun gerçek ölçülerini kullan; mobil ekran genişliğine göre daraltma.
+  const kaynakRect=kaynak.getBoundingClientRect();
+  const width=Math.ceil(Math.max(kaynak.offsetWidth||0,kaynak.scrollWidth||0,kaynakRect.width||0));
+  const height=Math.ceil(Math.max(kaynak.offsetHeight||0,kaynak.scrollHeight||0,kaynakRect.height||0));
+  if(!width||!height)throw new Error("Tablonun gerçek ölçüleri okunamadı.");
   const clone=kaynak.cloneNode(true);
-  const colWidths=Array.from(clone.querySelectorAll("col")).map(c=>parseFloat((c.getAttribute("style")||"").match(/width\s*:\s*([\d.]+)/i)?.[1]||"0"));
-  const width=Math.max(994,colWidths.reduce((a,b)=>a+b,0));
   holder=document.createElement("div");
-  holder.style.cssText="position:fixed;left:0;top:0;width:"+width+"px;max-width:none;background:#fff;color:#000;z-index:2147483000;pointer-events:none;";
+  holder.style.cssText="position:fixed;left:0;top:0;width:"+width+"px;height:auto;min-height:"+height+"px;max-width:none;margin:0;padding:0;overflow:visible;box-sizing:border-box;background:#fff;color:#000;z-index:2147483000;pointer-events:none;visibility:visible;";
   clone.style.setProperty("display","table","important");
+  clone.style.setProperty("position","static","important");
   clone.style.setProperty("width",width+"px","important");
   clone.style.setProperty("min-width",width+"px","important");
   clone.style.setProperty("max-width","none","important");
+  clone.style.setProperty("height","auto","important");
   clone.style.setProperty("margin","0","important");
   clone.style.setProperty("table-layout","fixed","important");
-  clone.querySelectorAll("td").forEach(td=>{td.style.setProperty("color","#000","important");});
-  holder.appendChild(clone);document.body.appendChild(holder);
+  clone.style.setProperty("border-collapse","collapse","important");
+  clone.querySelectorAll("td").forEach(td=>{
+   td.style.setProperty("color","#000","important");
+   td.style.setProperty("white-space","pre-wrap","important");
+  });
+  holder.appendChild(clone);
+  document.body.appendChild(holder);
+  const cloneRect=clone.getBoundingClientRect();
+  const captureWidth=Math.ceil(Math.max(width,clone.offsetWidth||0,clone.scrollWidth||0,cloneRect.width||0));
+  const captureHeight=Math.ceil(Math.max(clone.offsetHeight||0,clone.scrollHeight||0,cloneRect.height||0));
+  if(captureWidth>width+2)throw new Error("Tablonun sağ kenarı ölçüm alanına sığmadı; PDF oluşturma durduruldu.");
   const worker=html2pdf().set({
    image:{type:"jpeg",quality:0.98},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:width,width:width,logging:false},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:captureWidth,windowHeight:captureHeight+20,width:captureWidth,height:captureHeight,x:0,y:0,logging:false},
    pagebreak:{mode:["css","legacy"]}
   }).from(clone).toCanvas();
   const canvas=await worker.get("canvas");
-  if(!canvas||!canvas.width||!canvas.height)throw new Error("Tablo görseli oluşturulamadı.");
+  if(!canvas||!canvas.width||!canvas.height)throw new Error("Tablonun PDF görseli oluşturulamadı.");
+  if(canvas.width<width*1.8)throw new Error("Tablonun tamamı PDF görseline alınamadı; tekrar deneyin.");
   if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF motoru yüklenemedi.");
-  const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
-  const margin=8,pageW=210,pageH=297,usableW=pageW-margin*2,usableH=pageH-margin*2;
-  const scale=Math.min(usableW/canvas.width,usableH/canvas.height);
-  const pdfW=canvas.width*scale,pdfH=canvas.height*scale;
-  const x=(pageW-pdfW)/2,y=(pageH-pdfH)/2;
-  pdf.addImage(canvas.toDataURL("image/jpeg",0.98),"JPEG",x,y,pdfW,pdfH,undefined,"FAST");
+  // Orijinal örnekteki gibi tek sayfa dikey çıktı; gerekirse A2'ye otomatik geç.
+  const a4Scale=Math.min((210-16)/canvas.width,(297-16)/canvas.height);
+  const format=a4Scale*canvas.width>=canvas.width*0.0001 && a4Scale*canvas.height<=281 ? "a4" : "a2";
+  const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:format,compress:true});
+  const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=8;
+  const fit=Math.min((pageW-margin*2)/canvas.width,(pageH-margin*2)/canvas.height);
+  const pdfW=canvas.width*fit,pdfH=canvas.height*fit;
+  pdf.addImage(canvas.toDataURL("image/jpeg",0.98),"JPEG",(pageW-pdfW)/2,(pageH-pdfH)/2,pdfW,pdfH,undefined,"FAST");
   const blob=pdf.output("blob");
   await envanterPdfTelegramaGonder(blob,"Envanter_Analiz_Formu.pdf","Envanter Analiz Formu");
- }catch(err){console.error(err);alert("PDF hazırlanamadı: "+(err&&err.message?err.message:"Bilinmeyen hata"));}
+ }catch(err){console.error("Envanter PDF oluşturma hatası:",err);alert("PDF hazırlanamadı: "+(err&&err.message?err.message:"Bilinmeyen hata"));}
  finally{if(holder&&holder.parentNode)holder.parentNode.removeChild(holder);}
 }
 </script>
