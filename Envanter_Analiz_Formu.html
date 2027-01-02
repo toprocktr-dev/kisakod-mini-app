@@ -728,18 +728,19 @@ async function envanterForm1PdfHazirlaVeGonder(){
  if(!kaynak){alert("PDF'ye aktarılacak tablo bulunamadı.");return;}
  let holder=null;
  try{
-  // Kaynak Excel tablosunun gerçek ölçülerini kullan; mobil ekran genişliğine göre daraltma.
-  const kaynakRect=kaynak.getBoundingClientRect();
-  const width=Math.ceil(Math.max(kaynak.offsetWidth||0,kaynak.scrollWidth||0,kaynakRect.width||0));
-  const height=Math.ceil(Math.max(kaynak.offsetHeight||0,kaynak.scrollHeight||0,kaynakRect.height||0));
-  if(!width||!height)throw new Error("Tablonun gerçek ölçüleri okunamadı.");
+  // Mobil görünümde kaynak tablo display:none olabilir. Ölçümü, görünür ve bağımsız kopya üzerinden al.
   const clone=kaynak.cloneNode(true);
+  const cols=Array.from(clone.querySelectorAll("colgroup col"));
+  const colWidth=cols.reduce((sum,col)=>{
+   const raw=(col.getAttribute("style")||"").match(/width\s*:\s*([\d.]+)px/i);
+   return sum+(raw?Number(raw[1]):0);
+  },0);
   holder=document.createElement("div");
-  holder.style.cssText="position:fixed;left:0;top:0;width:"+width+"px;height:auto;min-height:"+height+"px;max-width:none;margin:0;padding:0;overflow:visible;box-sizing:border-box;background:#fff;color:#000;z-index:2147483000;pointer-events:none;visibility:visible;";
+  holder.style.cssText="position:fixed;left:-100000px;top:0;width:"+(colWidth||"auto")+"px;max-width:none;margin:0;padding:0;overflow:visible;box-sizing:border-box;background:#fff;color:#000;z-index:-1;pointer-events:none;visibility:visible;";
   clone.style.setProperty("display","table","important");
   clone.style.setProperty("position","static","important");
-  clone.style.setProperty("width",width+"px","important");
-  clone.style.setProperty("min-width",width+"px","important");
+  clone.style.setProperty("width",(colWidth||"auto")+"px","important");
+  clone.style.setProperty("min-width",(colWidth||"0")+"px","important");
   clone.style.setProperty("max-width","none","important");
   clone.style.setProperty("height","auto","important");
   clone.style.setProperty("margin","0","important");
@@ -751,23 +752,21 @@ async function envanterForm1PdfHazirlaVeGonder(){
   });
   holder.appendChild(clone);
   document.body.appendChild(holder);
-  const cloneRect=clone.getBoundingClientRect();
-  const captureWidth=Math.ceil(Math.max(width,clone.offsetWidth||0,clone.scrollWidth||0,cloneRect.width||0));
-  const captureHeight=Math.ceil(Math.max(clone.offsetHeight||0,clone.scrollHeight||0,cloneRect.height||0));
-  if(captureWidth>width+2)throw new Error("Tablonun sağ kenarı ölçüm alanına sığmadı; PDF oluşturma durduruldu.");
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const rect=clone.getBoundingClientRect();
+  const width=Math.ceil(Math.max(colWidth,clone.offsetWidth||0,clone.scrollWidth||0,rect.width||0));
+  const height=Math.ceil(Math.max(clone.offsetHeight||0,clone.scrollHeight||0,rect.height||0));
+  if(!width||!height)throw new Error("Tablo kopyasının ölçüleri okunamadı.");
+  holder.style.width=width+"px";
   const worker=html2pdf().set({
    image:{type:"jpeg",quality:0.98},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:captureWidth,windowHeight:captureHeight+20,width:captureWidth,height:captureHeight,x:0,y:0,logging:false},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:width,windowHeight:height+20,width:width,height:height,x:0,y:0,logging:false},
    pagebreak:{mode:["css","legacy"]}
   }).from(clone).toCanvas();
   const canvas=await worker.get("canvas");
   if(!canvas||!canvas.width||!canvas.height)throw new Error("Tablonun PDF görseli oluşturulamadı.");
-  if(canvas.width<width*1.8)throw new Error("Tablonun tamamı PDF görseline alınamadı; tekrar deneyin.");
   if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF motoru yüklenemedi.");
-  // Orijinal örnekteki gibi tek sayfa dikey çıktı; gerekirse A2'ye otomatik geç.
-  const a4Scale=Math.min((210-16)/canvas.width,(297-16)/canvas.height);
-  const format=a4Scale*canvas.width>=canvas.width*0.0001 && a4Scale*canvas.height<=281 ? "a4" : "a2";
-  const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:format,compress:true});
+  const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a2",compress:true});
   const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=8;
   const fit=Math.min((pageW-margin*2)/canvas.width,(pageH-margin*2)/canvas.height);
   const pdfW=canvas.width*fit,pdfH=canvas.height*fit;
